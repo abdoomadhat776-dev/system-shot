@@ -1,0 +1,26 @@
+{
+  "background_color": "#0a080c",
+  "dir": "rtl",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "ar",
+  "name": "سيستم شوت",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "سيستم شوت",
+  "start_url": "./index.html",
+  "theme_color": "#0a080c"
+}
