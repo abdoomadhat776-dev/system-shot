@@ -1,8 +1,8 @@
-/* سيستم شوت service worker v8: ملفات بإصدار جديد (styles-v8/app-v8/data-v8)
+/* سيستم شوت service worker v9: ملفات بإصدار جديد (styles-v9/app-v9/data-v9)
    عشان كاش النسخ القديمة ما يمسكش الشكل القديم. شبكة أولًا وكاش احتياطي
    للشغل من غير نت. البيانات وإعداد المزامنة في localStorage. */
-const CACHE = "shot-pwa-v8";
-const SHELL = ["./","./index.html","./styles-v8.css","./app-v8.js","./data-v8.js","./manifest.webmanifest","./icon.svg","./logo.svg"];
+const CACHE = "shot-pwa-v9";
+const SHELL = ["./","./index.html","./styles-v9.css","./app-v9.js","./data-v9.js","./manifest.webmanifest","./icon.svg","./logo.svg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
