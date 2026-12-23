@@ -22,10 +22,12 @@
     <div class="cards">
       <div class="card"><span>مبيعات اليوم</span><strong id="sumSales">0 ج</strong></div>
       <div class="card"><span>مصروفات اليوم</span><strong id="sumExpenses">0 ج</strong></div>
-      <div class="card accent"><span>الصافي</span><strong id="sumNet">0 ج</strong></div>
+      <div class="card"><span>سلف شخصية اليوم</span><strong id="sumAdvances">0 ج</strong></div>
+      <div class="card accent"><span>صافي الدرج اليوم</span><strong id="sumNet">0 ج</strong></div>
       <div class="card warn"><span>عمليات لم تصل الشيت</span><strong id="sumPending">0</strong></div>
+      <div class="card warn"><span>مكونات محتاجة جرد</span><strong id="sumUnknown">0</strong></div>
     </div>
-    <p class="hint" id="syncHint">أي عملية بتتسجل على الموبايل الأول، وما بتتقالش «وصلت الشيت» غير لما الشيت يأكد الاستلام.</p>
+    <p class="hint">أي عملية بتتسجل على الموبايل الأول، وما بتتقالش «وصلت الشيت» غير لما الشيت يأكد الاستلام.</p>
     <button class="primary" id="retryAllBtn">حاول مزامنة الكل</button>
     <h2>آخر العمليات</h2>
     <ul class="ops" id="recentOps"></ul>
@@ -33,12 +35,19 @@
 
   <section id="tab-sale" class="tab">
     <h1>تسجيل بيع</h1>
-    <form id="saleForm" class="form">
-      <label>الصنف<input name="item" required placeholder="مثال: ايس اوريو بوبا"></label>
-      <label>الكمية<input name="qty" type="number" min="1" step="1" value="1" required></label>
-      <label>الإجمالي (جنيه)<input name="amount" type="number" min="0" step="0.01" required placeholder="90"></label>
-      <label>ملاحظة (اختياري)<input name="note" placeholder=""></label>
-      <button class="primary" type="submit">سجل البيع</button>
+    <label class="field">ابحث في المنيو<input id="menuSearch" placeholder="مثال: أوريو، تركي، بان كيك"></label>
+    <div class="chips" id="catChips"></div>
+    <div class="menu-grid" id="menuGrid"></div>
+    <form id="saleForm" class="form panel">
+      <h2 id="saleTitle">اختار صنف من فوق</h2>
+      <label>الصنف<input name="item" required placeholder="اسم الصنف"></label>
+      <div class="row2">
+        <label>الكمية<input name="qty" type="number" min="1" step="1" value="1" required></label>
+        <label>سعر الوحدة (جنيه)<input name="price" type="number" min="0" step="0.01" required></label>
+      </div>
+      <div class="preview" id="salePreview">هيتخصم من المخزون: —</div>
+      <label>ملاحظة (اختياري)<input name="note"></label>
+      <button class="primary" type="submit">سجل البيع واخصم المخزون</button>
     </form>
   </section>
 
@@ -46,29 +55,62 @@
     <h1>تسجيل مصروف</h1>
     <form id="expenseForm" class="form">
       <label>النوع
-        <select name="kind">
-          <option value="ingredient">شراء خامة</option>
+        <select name="kind" id="expenseKind">
+          <option value="ingredient">شراء خامة (يزود المخزون)</option>
           <option value="operating">مصروف تشغيل</option>
-          <option value="advance">سلفة شخصية</option>
+          <option value="advance">سلفة شخصية (منفصلة)</option>
           <option value="fixed">ثابت شهري</option>
         </select>
       </label>
-      <label>البيان<input name="item" required placeholder="مثال: لبن"></label>
+      <label id="ingWrap">الخامة<select name="ingredient" id="ingredientSelect"></select></label>
+      <div class="row2" id="ingQtyWrap">
+        <label>الكمية المشتراة<input name="ingredientQty" type="number" min="0" step="0.01" placeholder="1000"></label>
+        <label>الوحدة<input name="unit" placeholder="جم / مل / قطعة"></label>
+      </div>
+      <label>البيان<input name="item" required placeholder="مثال: كيلو اسبريسو"></label>
       <label>المبلغ (جنيه)<input name="amount" type="number" min="0" step="0.01" required placeholder="200"></label>
-      <label>ملاحظة (اختياري)<input name="note" placeholder=""></label>
+      <div class="preview" id="expensePreview"></div>
+      <label>ملاحظة (اختياري)<input name="note"></label>
       <button class="primary" type="submit">سجل المصروف</button>
     </form>
   </section>
 
+  <section id="tab-stock" class="tab">
+    <h1>المخزون</h1>
+    <div class="cards">
+      <div class="card"><span>قيمة المخزون المعروف التكلفة</span><strong id="stockValue">0 ج</strong></div>
+      <div class="card warn"><span>غير معروف / محتاج جرد</span><strong id="stockUnknown">0</strong></div>
+    </div>
+    <p class="hint" id="stockNote"></p>
+    <label class="field">ابحث في المكونات<input id="stockSearch" placeholder="مثال: لبن، بوبا، ينسون"></label>
+    <div class="chips">
+      <button class="chip" data-stockfilter="all">الكل</button>
+      <button class="chip" data-stockfilter="unknown">محتاج جرد</button>
+      <button class="chip" data-stockfilter="low">قرب يخلص</button>
+    </div>
+    <ul class="ops" id="stockList"></ul>
+  </section>
+
+  <section id="tab-reports" class="tab">
+    <h1>التقارير وإقفال الشهر</h1>
+    <div class="row2">
+      <label>الشهر<input type="month" id="reportMonth"></label>
+      <label>اليوم<input type="date" id="reportDay"></label>
+    </div>
+    <div id="reportBox"></div>
+    <h2>أكتر أصناف مبيعًا في الشهر</h2>
+    <ul class="ops" id="topItems"></ul>
+    <h2>إقفال الشهر لمستر وليد</h2>
+    <p class="hint">ملف نظيف فيه الملخص ويوم بيوم والمبيعات والمصاريف والسلف منفصلة والجرد. البرنامج الحي يفضل معاك.</p>
+    <button class="primary" id="closeDownloadBtn">تنزيل ملف إقفال الشهر</button>
+    <button class="ghost" id="closeShareBtn">مشاركة ملخص الإقفال</button>
+  </section>
+
   <section id="tab-queue" class="tab">
     <h1>طابور المزامنة</h1>
-    <p class="hint">الحالات: <b>في الانتظار</b> يعني لسه ما وصلتش، <b>وصلت</b> يعني الشيت أكد، <b>فشلت</b> يعني المحاولة وقعت وتقدر تعيدها. مفيش عملية بتتمسح من الطابور غير بعد تأكيد الاستلام.</p>
-    <label class="field">رابط خدمة المزامنة
-      <input id="endpointInput" placeholder="https://…">
-    </label>
-    <label class="field">سر المزامنة (على الجهاز بس)
-      <input id="tokenInput" type="password" placeholder="••••••••" autocomplete="off">
-    </label>
+    <p class="hint">الحالات: <b>في الانتظار</b> يعني لسه ما وصلتش، <b>وصلت</b> يعني الشيت أكد، <b>فشلت</b> يعني المحاولة وقعت وتقدر تعيدها من غير تكرار.</p>
+    <label class="field">رابط خدمة المزامنة<input id="endpointInput" placeholder="https://…"></label>
+    <label class="field">سر المزامنة (على الجهاز بس)<input id="tokenInput" type="password" placeholder="••••••••" autocomplete="off"></label>
     <button class="primary" id="saveEndpointBtn">حفظ الرابط على الجهاز</button>
     <button class="ghost" id="retryAllBtn2">حاول مزامنة الكل</button>
     <ul class="ops" id="queueOps"></ul>
@@ -79,10 +121,13 @@
   <button data-tab="summary" class="active">الرئيسية</button>
   <button data-tab="sale">بيع</button>
   <button data-tab="expense">مصروف</button>
+  <button data-tab="stock">المخزون</button>
+  <button data-tab="reports">تقارير</button>
   <button data-tab="queue">المزامنة</button>
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
+<script src="data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
