@@ -63,8 +63,11 @@
   <section id="tab-queue" class="tab">
     <h1>طابور المزامنة</h1>
     <p class="hint">الحالات: <b>في الانتظار</b> يعني لسه ما وصلتش، <b>وصلت</b> يعني الشيت أكد، <b>فشلت</b> يعني المحاولة وقعت وتقدر تعيدها. مفيش عملية بتتمسح من الطابور غير بعد تأكيد الاستلام.</p>
-    <label class="field">رابط خدمة المزامنة (يتحط بعد اعتماد الربط)
+    <label class="field">رابط خدمة المزامنة
       <input id="endpointInput" placeholder="https://…">
+    </label>
+    <label class="field">سر المزامنة (على الجهاز بس)
+      <input id="tokenInput" type="password" placeholder="••••••••" autocomplete="off">
     </label>
     <button class="primary" id="saveEndpointBtn">حفظ الرابط على الجهاز</button>
     <button class="ghost" id="retryAllBtn2">حاول مزامنة الكل</button>

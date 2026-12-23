@@ -5,6 +5,7 @@
    The service must deduplicate by operationId (see README-AR.md). */
 const STORE_KEY = "shot_pwa_v1";
 const ENDPOINT_KEY = "shot_pwa_endpoint";
+const TOKEN_KEY = "shot_pwa_token";
 
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => (Math.round(n * 100) / 100).toLocaleString("ar-EG") + " ج";
@@ -15,6 +16,18 @@ function load() {
 }
 function save(state) { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
 let state = load();
+// إعداد من رابط بfragment: #setup=<base64url JSON {endpoint,token}> — بيتحفظ على الجهاز ويتمسح من العنوان
+(function applySetupFragment() {
+  try {
+    const m = location.hash.match(/setup=([A-Za-z0-9_-]+)/);
+    if (!m) return;
+    const json = decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))));
+    const cfg = JSON.parse(json);
+    if (cfg.endpoint) localStorage.setItem(ENDPOINT_KEY, cfg.endpoint);
+    if (cfg.token) localStorage.setItem(TOKEN_KEY, cfg.token);
+    history.replaceState(null, "", location.pathname + location.search);
+  } catch (e) { /* إعداد غير صالح: تجاهل */ }
+})();
 
 function newId() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -65,7 +78,7 @@ async function syncOp(op) {
   try {
     const res = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         operationId: op.operationId,
         type: op.type,
@@ -76,6 +89,7 @@ async function syncOp(op) {
         note: op.note,
         occurredAt: op.occurredAt,
         source: op.source,
+        token: localStorage.getItem(TOKEN_KEY) || "",
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -178,6 +192,8 @@ $("#retryAllBtn2").addEventListener("click", syncAll);
 $("#saveEndpointBtn").addEventListener("click", () => {
   const v = $("#endpointInput").value.trim();
   if (v) localStorage.setItem(ENDPOINT_KEY, v); else localStorage.removeItem(ENDPOINT_KEY);
+  const tk = $("#tokenInput") ? $("#tokenInput").value.trim() : "";
+  if (tk) localStorage.setItem(TOKEN_KEY, tk);
   render();
   toast(v ? "اتحفظ رابط المزامنة على الجهاز." : "اتشال رابط المزامنة.");
 });
