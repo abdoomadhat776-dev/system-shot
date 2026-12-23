@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="styles-v4.css">
+<link rel="stylesheet" href="styles-v5.css">
 </head>
 <body>
 <header class="topbar">
@@ -17,7 +17,7 @@
     <div>
       <div class="brand-title">سيستم شوت</div>
       <div class="brand-sub">شوت — إدارة الكافيه — بيع ومصروف وجرد</div>
-      <div class="brand-date"><span id="todayLabel"></span> · <span class="version">نسخة 4</span></div>
+      <div class="brand-date"><span id="todayLabel"></span> · <span class="version">نسخة 5</span></div>
     </div>
   </div>
   <button class="sync-pill" id="syncPill" type="button">المزامنة: غير مربوطة</button>
@@ -97,7 +97,7 @@
       <label id="ingWrap">الخامة<select name="ingredient" id="ingredientSelect"></select></label>
       <div class="row2" id="ingQtyWrap">
         <label>الكمية المشتراة<input name="ingredientQty" type="number" min="0" step="0.01" placeholder="1000"></label>
-        <label>الوحدة<input name="unit" placeholder="جم / مل / قطعة"></label>
+        <label>الوحدة<input name="unit" placeholder="جم / مل / قطعة / بولة / كيس"></label>
       </div>
       <label>البيان<input name="item" required placeholder="مثال: كيلو اسبريسو"></label>
       <label>المبلغ (جنيه)<input name="amount" type="number" min="0" step="0.01" required placeholder="200"></label>
@@ -139,6 +139,12 @@
     <div id="reportBox"></div>
     <h2>أكتر أصناف مبيعًا في الشهر</h2>
     <ul class="ops" id="topItems"></ul>
+    <h2>إقفال درج اليوم</h2>
+    <div class="panel">
+      <label>الكاش المعدود في الدرج (جنيه)<input id="drawerCounted" type="number" min="0" step="0.01" placeholder="عد الكاش واكتبه"></label>
+      <button class="primary" id="drawerCloseBtn" type="button">اقفل درج النهاردة</button>
+      <ul class="ops" id="drawerCloses"></ul>
+    </div>
     <h2>إقفال الشهر لمستر وليد</h2>
     <p class="hint">ملف نظيف فيه الملخص ويوم بيوم والمبيعات والمصاريف والسلف منفصلة والجرد. البرنامج الحي يفضل معاك.</p>
     <button class="primary" id="closeDownloadBtn" type="button">تنزيل ملف إقفال الشهر</button>
@@ -165,7 +171,7 @@
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="data-v4.js"></script>
-<script src="app-v4.js"></script>
+<script src="data-v5.js"></script>
+<script src="app-v5.js"></script>
 </body>
 </html>

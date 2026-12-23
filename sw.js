@@ -1,8 +1,8 @@
-/* سيستم شوت service worker v4: ملفات بإصدار جديد (styles-v4/app-v4/data-v4)
+/* سيستم شوت service worker v5: ملفات بإصدار جديد (styles-v5/app-v5/data-v5)
    عشان كاش النسخ القديمة ما يمسكش الشكل القديم. شبكة أولًا وكاش احتياطي
    للشغل من غير نت. البيانات وإعداد المزامنة في localStorage. */
-const CACHE = "shot-pwa-v4";
-const SHELL = ["./","./index.html","./styles-v4.css","./app-v4.js","./data-v4.js","./manifest.webmanifest","./icon.svg","./logo.svg"];
+const CACHE = "shot-pwa-v5";
+const SHELL = ["./","./index.html","./styles-v5.css","./app-v5.js","./data-v5.js","./manifest.webmanifest","./icon.svg","./logo.svg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
