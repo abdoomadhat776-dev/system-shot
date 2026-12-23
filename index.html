@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="styles-v7.css">
+<link rel="stylesheet" href="styles-v8.css">
 </head>
 <body>
 <header class="topbar">
@@ -17,7 +17,7 @@
     <div>
       <div class="brand-title">سيستم شوت</div>
       <div class="brand-sub">شوت — إدارة الكافيه — بيع ومصروف وجرد</div>
-      <div class="brand-date"><span id="todayLabel"></span> · <span class="version">نسخة 7</span></div>
+      <div class="brand-date"><span id="todayLabel"></span> · <span class="version">نسخة 8</span></div>
     </div>
   </div>
   <button class="sync-pill" id="syncPill" type="button">المزامنة: غير مربوطة</button>
@@ -33,12 +33,12 @@
     </div>
 
     <div class="cards">
-      <div class="card"><span>مبيعات النهاردة</span><strong id="sumSalesToday">0 ج</strong></div>
-      <div class="card"><span>مبيعات الشهر</span><strong id="sumSalesMonth">0 ج</strong></div>
-      <div class="card"><span>مشتريات خامات</span><strong id="sumPurchases">0 ج</strong></div>
-      <div class="card"><span>مصاريف تشغيل</span><strong id="sumOperating">0 ج</strong></div>
-      <div class="card"><span>سلف شخصية (منفصلة)</span><strong id="sumAdvances">0 ج</strong></div>
-      <div class="card"><span>صافي بعد الثابت</span><strong id="sumNetAfterFixed">0 ج</strong></div>
+      <button class="card card-btn" data-detail="salesToday" type="button"><span>مبيعات النهاردة</span><strong id="sumSalesToday">0 ج</strong><small>دوس للتفصيل</small></button>
+      <button class="card card-btn" data-detail="salesMonth" type="button"><span>مبيعات الشهر</span><strong id="sumSalesMonth">0 ج</strong><small>دوس للتفصيل</small></button>
+      <button class="card card-btn" data-detail="purchases" type="button"><span>مشتريات خامات</span><strong id="sumPurchases">0 ج</strong><small>دوس للتفصيل</small></button>
+      <button class="card card-btn" data-detail="operating" type="button"><span>مصاريف تشغيل</span><strong id="sumOperating">0 ج</strong><small>دوس للتفصيل</small></button>
+      <button class="card card-btn" data-detail="advances" type="button"><span>سلف شخصية (منفصلة)</span><strong id="sumAdvances">0 ج</strong><small>دوس للتفصيل</small></button>
+      <button class="card card-btn" data-detail="net" type="button"><span>صافي بعد الثابت</span><strong id="sumNetAfterFixed">0 ج</strong><small>دوس للتفصيل</small></button>
     </div>
     <p class="hospitality" id="hospitalityLine"></p>
 
@@ -57,6 +57,14 @@
     <ul class="ops" id="recentOps"></ul>
     <p class="hint">أي عملية بتتسجل على الموبايل الأول، وما بتتقالش «وصلت الشيت» غير لما الشيت يأكد الاستلام.</p>
     <button class="ghost" id="retryAllBtn" type="button">حاول مزامنة الكل</button>
+  </section>
+
+
+  <section id="tab-detail" class="tab">
+    <button class="ghost detail-back" id="detailBack" type="button">‹ رجوع للرئيسية</button>
+    <h1 id="detailTitle">التفصيل</h1>
+    <ul class="ops" id="detailList"></ul>
+    <div class="panel detail-total" id="detailTotal"></div>
   </section>
 
   <section id="tab-sale" class="tab">
@@ -171,7 +179,7 @@
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="data-v7.js"></script>
-<script src="app-v7.js"></script>
+<script src="data-v8.js"></script>
+<script src="app-v8.js"></script>
 </body>
 </html>
