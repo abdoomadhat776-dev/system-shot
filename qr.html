@@ -1,68 +1,263 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHOT — لف واكسب والمنيو بالأسعار</title>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHOT — عجلة الحظ والمنيو بالأسعار</title>
+<meta name="description" content="شوت كافيه قدام جامعة المنوفية الأهلية في طوخ طنبشا. لف عجلة الحظ واكسب خصمك، وشوف المنيو بالأسعار قبل ما تدخل.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,Arial;background:#f3e8ef;color:#1c1020}
-header{background:#111;color:#fff;text-align:center;padding:28px 16px 20px}header img{height:54px}header p{color:#d8b7cc;margin:10px 0 0;font-size:15px}
-main{max-width:560px;margin:auto;padding:16px} .card{background:#fff;border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 4px 18px #0001}
-h2{margin:0 0 6px} .sub{color:#7a5b70;margin:0 0 14px;font-size:14px}
-.wheelwrap{position:relative;width:280px;height:280px;margin:10px auto}
-#wheel{width:280px;height:280px;border-radius:50%;border:10px solid #111;transition:transform 4.5s cubic-bezier(.12,.8,.08,1);
-background:conic-gradient(#5c2d48 0 45deg,#e9d5e2 45deg 90deg,#111 90deg 135deg,#e9d5e2 135deg 180deg,#5c2d48 180deg 225deg,#e9d5e2 225deg 270deg,#111 270deg 315deg,#e9d5e2 315deg 360deg)}
-.pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:30px;color:#5c2d48;z-index:2}
-.hub{position:absolute;inset:0;margin:auto;width:74px;height:74px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;color:#5c2d48;border:4px solid #111}
-button{width:100%;padding:15px;border:0;border-radius:14px;background:#5c2d48;color:#fff;font-size:18px;font-weight:700;cursor:pointer}
-button:disabled{background:#b9a3b2} #result{text-align:center;font-size:18px;font-weight:700;margin-top:14px;min-height:28px}
-#code{display:none;text-align:center;background:#111;color:#fff;border-radius:14px;padding:14px;margin-top:10px;font-size:22px;letter-spacing:2px}
-.cat h3{color:#5c2d48;border-bottom:2px solid #e9d5e2;padding-bottom:6px}
-.item{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px dashed #eadfea} .item b{color:#5c2d48;white-space:nowrap}
-.social{display:flex;justify-content:center;gap:18px;margin-top:18px}
-.social a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:#fff;font-size:12px;font-weight:700}
-.social .ic{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#5c2d48;border:2px solid #d8b7cc}
-.social .ic svg{width:28px;height:28px;fill:#fff}
-.social a.wa .ic{background:#1faa55}
-details.cat{border-bottom:1px solid #eadfea;padding:4px 0}
-details.cat summary{cursor:pointer;list-style:none;color:#5c2d48;font-weight:800;font-size:17px;padding:12px 2px;display:flex;justify-content:space-between;align-items:center}
+:root{
+  --ink:#171017; --plum:#4a2438; --mauve:#a97b94; --mauve-soft:#e9d5e2;
+  --bg:#faf7f8; --card:#ffffff; --muted:#8a7482; --line:#efe3ea;
+  --shadow:0 10px 40px rgba(74,36,56,.08),0 2px 10px rgba(74,36,56,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.7}
+::selection{background:var(--mauve-soft)}
+
+/* ---------- header ---------- */
+header{background:var(--ink);color:#fff;text-align:center;padding:44px 20px 38px;position:relative;overflow:hidden}
+header::before,header::after{content:"";position:absolute;border:1px solid rgba(201,163,186,.22);border-radius:50%}
+header::before{width:340px;height:340px;top:-190px;inset-inline-start:-120px}
+header::after{width:260px;height:260px;bottom:-170px;inset-inline-end:-90px}
+.eyebrow{font-family:Marcellus,serif;letter-spacing:.42em;font-size:11px;color:#c9a3ba;text-transform:uppercase;position:relative;z-index:1}
+header img.logo{mix-blend-mode:screen;height:64px;margin:18px auto 6px;display:block;position:relative;z-index:1}
+.tagline{color:#d9c3d2;font-weight:300;font-size:16.5px;position:relative;z-index:1}
+.tagline b{color:#fff;font-weight:600}
+.rule{width:44px;height:1px;background:var(--mauve);margin:22px auto;position:relative;z-index:1}
+.social{display:flex;justify-content:center;gap:26px;position:relative;z-index:1}
+.social a{display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:#d9c3d2;font-size:12px;font-weight:500;transition:color .25s}
+.social a svg{width:21px;height:21px}
+.social .ring{width:52px;height:52px;border:1px solid rgba(201,163,186,.45);border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .3s ease}
+.social a:hover,.social a:active{color:#fff}
+.social a:hover .ring,.social a:active .ring{background:var(--plum);border-color:var(--plum);transform:translateY(-3px)}
+
+/* ---------- layout ---------- */
+main{max-width:580px;margin:0 auto;padding:26px 18px 10px}
+.card{background:var(--card);border-radius:28px;padding:34px 26px 30px;margin-bottom:22px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-eyebrow{font-family:Marcellus,serif;letter-spacing:.38em;font-size:10.5px;color:var(--mauve);text-transform:uppercase;text-align:center}
+h2{font-size:27px;font-weight:700;text-align:center;margin:6px 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);text-align:center;font-size:14.5px;font-weight:400;max-width:380px;margin:0 auto}
+.fade{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+.fade.d1{animation-delay:.12s}.fade.d2{animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* ---------- wheel ---------- */
+.wheel-stage{position:relative;width:min(300px,80vw);aspect-ratio:1;margin:28px auto 8px}
+.wheel-stage::before{content:"";position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,rgba(169,123,148,.16),transparent 68%)}
+#wheel{width:100%;height:100%;display:block;filter:drop-shadow(0 14px 28px rgba(74,36,56,.22));transition:transform 5.2s cubic-bezier(.1,.72,.06,1);will-change:transform}
+#wheel text{font-family:"IBM Plex Sans Arabic",sans-serif}
+.pointer{position:absolute;top:-7px;left:50%;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 3px 5px rgba(0,0,0,.25))}
+.hub{position:absolute;inset:0;margin:auto;width:78px;height:78px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;z-index:2}
+.hub .h-shot{font-family:Marcellus,serif;letter-spacing:.18em;font-size:15px;line-height:1;padding-inline-start:.18em}
+.hub .h-sub{font-size:9.5px;color:#c9a3ba;margin-top:3px;letter-spacing:.08em}
+#spin{display:block;width:100%;max-width:340px;margin:20px auto 0;padding:16px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-family:inherit;font-size:17px;font-weight:600;letter-spacing:.02em;cursor:pointer;transition:all .3s ease;box-shadow:0 10px 24px rgba(23,16,23,.25)}
+#spin:hover:not(:disabled){background:var(--plum);transform:translateY(-2px);box-shadow:0 14px 28px rgba(74,36,56,.32)}
+#spin:active:not(:disabled){transform:translateY(0) scale(.985)}
+#spin:disabled{background:#e5d8df;color:#a58b9b;box-shadow:none;cursor:default}
+#result{text-align:center;font-size:18px;font-weight:600;color:var(--plum);margin-top:14px;min-height:27px}
+#code{display:none;max-width:340px;margin:12px auto 0;border:1.5px dashed var(--mauve);border-radius:16px;padding:14px;text-align:center;background:#fdf8fb}
+#code .code-label{font-size:12px;color:var(--muted);letter-spacing:.06em}
+#code .code-val{font-family:Marcellus,serif;font-size:25px;letter-spacing:.14em;color:var(--ink);direction:ltr;margin-top:2px}
+.wheel-note{text-align:center;color:var(--muted);font-size:12.5px;margin-top:16px}
+
+/* ---------- menu ---------- */
+.search-wrap{position:relative;max-width:420px;margin:22px auto 6px}
+.search-wrap svg{position:absolute;top:50%;inset-inline-start:18px;transform:translateY(-50%);width:18px;height:18px;color:var(--mauve);pointer-events:none}
+#search{width:100%;padding:14px 48px 14px 20px;border:1px solid var(--line);border-radius:999px;font-family:inherit;font-size:15.5px;background:#fdfbfc;color:var(--ink);outline:none;transition:all .25s}
+#search:focus{border-color:var(--mauve);background:#fff;box-shadow:0 0 0 4px rgba(169,123,148,.14)}
+#search::placeholder{color:#bfa9b7}
+details.cat{border-bottom:1px solid var(--line)}
+details.cat:last-of-type{border-bottom:0}
+details.cat summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:19px 4px;transition:color .2s}
 details.cat summary::-webkit-details-marker{display:none}
-details.cat summary::after{content:'▾';font-size:20px}
-details.cat[open] summary::after{content:'▴'}
-#search{width:100%;padding:13px 16px;border:2px solid #e9d5e2;border-radius:14px;font-size:16px;margin-bottom:8px;font-family:inherit}
-#noresult{display:none;text-align:center;color:#7a5b70;padding:14px} footer{text-align:center;color:#7a5b70;padding:6px 16px 30px;font-size:14px;line-height:1.9}
-</style></head><body>
-<header><img src="logo.svg" alt="SHOT"><p>لف واكسب.. والمنيو بالأسعار جوه ☕</p><nav class="social">
-<a href="https://instagram.com/shot.coffee.more" aria-label="انستجرام شوت"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>انستجرام</a>
-<a href="https://facebook.com/profile.php?id=61596725564076" aria-label="فيسبوك شوت"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12z"/></svg></span>فيسبوك</a>
-<a href="https://tiktok.com/@shot.cafe1" aria-label="تيك توك شوت"><span class="ic"><svg viewBox="0 0 24 24"><path d="M19.6 6.3a5 5 0 0 1-3.5-4.1V2h-3.4v13.7a2.9 2.9 0 1 1-2-2.7V9.4a6.3 6.3 0 1 0 5.4 6.3V8.6a8.3 8.3 0 0 0 4.7 1.5V6.7c-.4 0-.8-.2-1.2-.4z"/></svg></span>تيك توك</a>
-<a class="wa" href="https://wa.me/201018587752" aria-label="واتساب الكافيه"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></span>واتساب</a>
-</nav></header>
+.cat-name{font-size:18px;font-weight:700}
+details.cat summary:hover .cat-name{color:var(--plum)}
+.cat-count{font-size:12px;color:var(--mauve);background:#f7eef3;border-radius:999px;padding:2px 11px;font-weight:500}
+.chev{width:19px;height:19px;margin-inline-start:auto;color:var(--mauve);transition:transform .35s ease;flex:none}
+details.cat[open] .chev{transform:rotate(180deg)}
+ul.items{list-style:none;padding:2px 4px 18px}
+details.cat[open] ul.items{animation:rise .45s ease both}
+.item{display:flex;align-items:baseline;gap:10px;padding:8.5px 0;font-size:15.5px}
+.iname{font-weight:500}
+.dots{flex:1;border-bottom:1.5px dotted #ddc6d4;transform:translateY(-4px)}
+.price{font-weight:700;color:var(--plum);white-space:nowrap;font-variant-numeric:tabular-nums}
+.price small{font-size:11px;font-weight:500;color:var(--muted);margin-inline-start:3px}
+#noresult{display:none;text-align:center;color:var(--muted);padding:26px 0 10px;font-size:15px}
+
+/* ---------- footer ---------- */
+footer{background:var(--ink);color:#d9c3d2;text-align:center;padding:42px 20px 46px;margin-top:26px}
+footer img.logo{mix-blend-mode:screen;height:44px;margin-bottom:16px}
+.foot-line{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:400;margin-top:7px}
+.foot-line svg{width:16px;height:16px;color:var(--mauve);flex:none}
+.foot-line b{color:#fff;font-weight:600}
+.foot-social{display:flex;justify-content:center;gap:22px;margin-top:24px}
+.foot-social a{color:#a58b9b;transition:color .25s}
+.foot-social a:hover{color:#fff}
+.foot-social svg{width:19px;height:19px;display:block}
+.copy{font-family:Marcellus,serif;letter-spacing:.3em;font-size:10px;color:#6f5a68;text-transform:uppercase;margin-top:28px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Shot Coffee</div>
+  <img class="logo" src="logo.svg" alt="SHOT">
+  <p class="tagline">لف العجلة واكسب <b>خصمك</b>، وشوف المنيو بالأسعار قبل ما تدخل</p>
+  <div class="rule"></div>
+  <nav class="social">
+        <a href="https://instagram.com/shot.coffee.more" aria-label="انستجرام شوت"><span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6" fill="currentColor"/></svg></span><span>انستجرام</span></a>
+        <a href="https://facebook.com/profile.php?id=61596725564076" aria-label="فيسبوك شوت"><span class="ring"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5z"/></svg></span><span>فيسبوك</span></a>
+        <a href="https://tiktok.com/@shot.cafe1" aria-label="تيك توك شوت"><span class="ring"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 6.3a5 5 0 0 1-3.5-4.1V2h-3.4v13.7a2.9 2.9 0 1 1-2-2.7V9.4a6.3 6.3 0 1 0 5.4 6.3V8.6a8.3 8.3 0 0 0 4.7 1.5V6.7c-.4 0-.8-.2-1.2-.4z"/></svg></span><span>تيك توك</span></a>
+        <a href="https://wa.me/201018587752" aria-label="واتساب الكافيه"><span class="ring"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></span><span>واتساب</span></a>
+  </nav>
+</header>
+
 <main>
-<section class="card"><h2>🎡 عجلة حظ شوت</h2><p class="sub">لفة واحدة كل يوم. لو كسبت، وري الكود للكاشير وانت بتطلب.</p>
-<div class="wheelwrap"><div class="pointer">▼</div><div id="wheel"></div><div class="hub">SHOT</div></div>
-<button id="spin">لف العجلة</button><div id="result"></div><div id="code"></div></section>
-<section class="card"><h2>المنيو بالأسعار</h2><p class="sub">الأسعار بالجنيه، من غير مفاجآت. دوس على الفئة أو دور على مشروبك.</p><input id="search" type="search" placeholder="🔍 دور على مشروبك..." aria-label="بحث في المنيو"><div id="noresult">مش لاقيين الصنف ده، جرب كلمة تانية</div><details class="cat" open><summary>قهوة</summary><div class="item"><span>إسبريسو سنجل</span><b>40 ج</b></div><div class="item"><span>إسبريسو دبل</span><b>50 ج</b></div><div class="item"><span>أمريكانو</span><b>60 ج</b></div><div class="item"><span>كورتادو</span><b>60 ج</b></div><div class="item"><span>ميكاتو سنجل</span><b>60 ج</b></div><div class="item"><span>ميكاتو دبل</span><b>70 ج</b></div><div class="item"><span>فلات وايت</span><b>70 ج</b></div><div class="item"><span>كابتشينو</span><b>70 ج</b></div><div class="item"><span>لاتيه</span><b>60 ج</b></div><div class="item"><span>سبانش لاتيه</span><b>75 ج</b></div><div class="item"><span>بستاشيو سبانش لاتيه</span><b>80 ج</b></div><div class="item"><span>تركي ساده فاتح سنجل</span><b>25 ج</b></div><div class="item"><span>تركي ساده فاتح دبل</span><b>50 ج</b></div><div class="item"><span>تركي محوج فاتح سنجل</span><b>25 ج</b></div><div class="item"><span>تركي محوج فاتح دبل</span><b>50 ج</b></div><div class="item"><span>تركي كولومبي سنجل</span><b>25 ج</b></div><div class="item"><span>تركي كولومبي دبل</span><b>50 ج</b></div><div class="item"><span>تركي غامق ساده سنجل</span><b>25 ج</b></div><div class="item"><span>تركي غامق ساده دبل</span><b>50 ج</b></div><div class="item"><span>قهوة فرنساوي</span><b>40 ج</b></div><div class="item"><span>قهوة بندق</span><b>50 ج</b></div></details><details class="cat"><summary>شاي وأعشاب</summary><div class="item"><span>شاي أخضر</span><b>15 ج</b></div><div class="item"><span>شاي فواكه</span><b>30 ج</b></div><div class="item"><span>شاي حليب</span><b>50 ج</b></div><div class="item"><span>شاي إنجليزي</span><b>15 ج</b></div><div class="item"><span>أعشاب</span><b>20 ج</b></div><div class="item"><span>ينسون</span><b>15 ج</b></div><div class="item"><span>شاي</span><b>15 ج</b></div></details><details class="cat"><summary>مشروبات سخنة</summary><div class="item"><span>كراميل ميكاتو سخن</span><b>75 ج</b></div><div class="item"><span>وايت موكا سخن</span><b>75 ج</b></div><div class="item"><span>دارك موكا سخن</span><b>75 ج</b></div><div class="item"><span>هوت سيدر</span><b>65 ج</b></div><div class="item"><span>ماتشا لاتيه سخن</span><b>60 ج</b></div><div class="item"><span>هوت شوكليت</span><b>60 ج</b></div><div class="item"><span>هوت نوتيلا</span><b>70 ج</b></div><div class="item"><span>هوت أوريو</span><b>75 ج</b></div><div class="item"><span>هوت لوتس</span><b>70 ج</b></div><div class="item"><span>سحلب</span><b>65 ج</b></div><div class="item"><span>هوت بانانا شوت</span><b>100 ج</b></div><div class="item"><span>هوت موكا</span><b>50 ج</b></div></details><details class="cat"><summary>مشروبات باردة وبوبا</summary><div class="item"><span>ايس لاتيه</span><b>85 ج</b></div><div class="item"><span>ايس وايت موكا</span><b>75 ج</b></div><div class="item"><span>ايس موكا دارك</span><b>75 ج</b></div><div class="item"><span>ايس اسبانيش لاتيه</span><b>100 ج</b></div><div class="item"><span>ايس اسبانيش بستاشيو</span><b>105 ج</b></div><div class="item"><span>كراميل ميكاتو بارد</span><b>100 ج</b></div><div class="item"><span>ايس لاتيه فشار كراميل</span><b>100 ج</b></div><div class="item"><span>ايس بوبا حليب</span><b>80 ج</b></div><div class="item"><span>ايس بوبا حليب تارو</span><b>90 ج</b></div><div class="item"><span>ايس بوبا حليب بلوبيري</span><b>70 ج</b></div><div class="item"><span>ايس بوبا حليب فراولة</span><b>90 ج</b></div><div class="item"><span>ايس بوبا حليب أوريو</span><b>90 ج</b></div><div class="item"><span>ايس ماتشا</span><b>75 ج</b></div><div class="item"><span>ماتشا بلوبيري / فراولة</span><b>90 ج</b></div><div class="item"><span>ايس كركديه</span><b>80 ج</b></div><div class="item"><span>فرابتشينو</span><b>110 ج</b></div><div class="item"><span>ميلك شيك</span><b>100 ج</b></div><div class="item"><span>فرابيه</span><b>90 ج</b></div><div class="item"><span>سموذي</span><b>90 ج</b></div><div class="item"><span>موهيتو</span><b>85 ج</b></div><div class="item"><span>موهيتو ريدبول</span><b>125 ج</b></div><div class="item"><span>ريد بل كلاسيك</span><b>100 ج</b></div><div class="item"><span>ايس تي</span><b>75 ج</b></div><div class="item"><span>ايس كريم</span><b>20 ج</b></div><div class="item"><span>بوبا إضافي</span><b>25 ج</b></div><div class="item"><span>كروسان صوص نوتيلا - شيكولاته</span><b>70 ج</b></div><div class="item"><span>آيس أوريو بوبا</span><b>90 ج</b></div><div class="item"><span>آيس وايت موكا بوبا</span><b>90 ج</b></div><div class="item"><span>آيس دارك موكا بوبا</span><b>90 ج</b></div><div class="item"><span>أوريو شيك</span><b>70 ج</b></div></details><details class="cat"><summary>إضافات</summary><div class="item"><span>سيراب</span><b>15 ج</b></div><div class="item"><span>حليب</span><b>15 ج</b></div><div class="item"><span>اسبريسو إضافي</span><b>25 ج</b></div><div class="item"><span>كريمة</span><b>20 ج</b></div><div class="item"><span>سحابة فوم</span><b>20 ج</b></div><div class="item"><span>بان كيك إضافي</span><b>20 ج</b></div><div class="item"><span>كوب ثلج</span><b>10 ج</b></div></details><details class="cat"><summary>كيك وحلويات</summary><div class="item"><span>تشيز كيك باشون</span><b>80 ج</b></div><div class="item"><span>تشيز كيك راسبيري</span><b>80 ج</b></div><div class="item"><span>تشيز كيك لوتس</span><b>80 ج</b></div><div class="item"><span>ريد فيلفيت</span><b>80 ج</b></div><div class="item"><span>تشيز كيك بلوبيري</span><b>80 ج</b></div><div class="item"><span>كيك عسل فانيليا</span><b>85 ج</b></div><div class="item"><span>كيك انجليزي شوكليت</span><b>90 ج</b></div><div class="item"><span>كيك سنيكرز</span><b>90 ج</b></div><div class="item"><span>مولتن كيك</span><b>90 ج</b></div><div class="item"><span>براونيز</span><b>90 ج</b></div><div class="item"><span>سينابون كيك</span><b>90 ج</b></div><div class="item"><span>كوكيز استافد نوتيلا</span><b>15 ج</b></div><div class="item"><span>كوكيز استافد وايت شوكلت</span><b>15 ج</b></div></details><details class="cat"><summary>مشروبات جاهزة</summary><div class="item"><span>مياه</span><b>10 ج</b></div><div class="item"><span>مياه فوارة</span><b>20 ج</b></div><div class="item"><span>V7</span><b>30 ج</b></div><div class="item"><span>فيروز</span><b>30 ج</b></div><div class="item"><span>انيرجي</span><b>30 ج</b></div><div class="item"><span>بيبسي</span><b>25 ج</b></div></details><details class="cat"><summary>أكل ومخبوزات</summary><div class="item"><span>وافل كلاسيك</span><b>75 ج</b></div><div class="item"><span>وافل نوتيلا موز</span><b>90 ج</b></div><div class="item"><span>وافل فورسيزون</span><b>90 ج</b></div><div class="item"><span>بان كيك كلاسيك صغير</span><b>50 ج</b></div><div class="item"><span>بان كيك 12 قطعة</span><b>60 ج</b></div><div class="item"><span>بان كيك نوتيلا موز صغير</span><b>70 ج</b></div><div class="item"><span>بان كيك نوتيلا موز كبير</span><b>80 ج</b></div><div class="item"><span>بان كيك فورسيزون صغير</span><b>70 ج</b></div><div class="item"><span>بان كيك فورسيزون كبير</span><b>80 ج</b></div><div class="item"><span>سندوتش لانشون مع كيري - حبة كاملة</span><b>35 ج</b></div><div class="item"><span>سندوتش لانشون مع كيري - فينو</span><b>40 ج</b></div><div class="item"><span>سندوتش مكس جبن - حبة كاملة</span><b>45 ج</b></div><div class="item"><span>سندوتش مكس جبن - فينو</span><b>50 ج</b></div><div class="item"><span>سندوتش مربى / حلاوة بالقشطة - حبة كاملة</span><b>35 ج</b></div><div class="item"><span>سندوتش مربى / حلاوة بالقشطة - فينو</span><b>40 ج</b></div><div class="item"><span>سندوتش جبنة فلامنك - حبة كاملة</span><b>60 ج</b></div><div class="item"><span>سندوتش جبنة فلامنك - فينو</span><b>65 ج</b></div><div class="item"><span>كروسان لانشون مع كيري</span><b>45 ج</b></div><div class="item"><span>كروسان مكس جبن</span><b>55 ج</b></div><div class="item"><span>كروسان مربى / حلاوة بالقشطة</span><b>45 ج</b></div><div class="item"><span>ريد بول كانز</span><b>70 ج</b></div><div class="item"><span>كرواسون سادة</span><b>30 ج</b></div><div class="item"><span>بان كيك 24 قطعة</span><b>70 ج</b></div><div class="item"><span>كرواسون مكس تركي بيستو</span><b>70 ج</b></div><div class="item"><span>كرواسون مكس تشيز</span><b>50 ج</b></div><div class="item"><span>كرواسون بيستو تشيز</span><b>70 ج</b></div></details></section>
+  <section class="card fade">
+    <div class="sec-eyebrow">Spin &amp; Win</div>
+    <h2>عجلة حظ شوت</h2>
+    <p class="sub">لفة واحدة كل يوم. لو كسبت، وري الكود للكاشير وانت بتطلب.</p>
+    <div class="wheel-stage">
+      <svg class="pointer" width="30" height="36" viewBox="0 0 30 36"><path d="M15 35 3 6a13 13 0 1 1 24 0Z" fill="#171017"/><circle cx="15" cy="13" r="4.5" fill="#e9d5e2"/></svg>
+      <svg id="wheel" viewBox="0 0 300 300" role="img" aria-label="عجلة الحظ">
+        <circle cx="150" cy="150" r="149" fill="#171017"/>
+        <circle cx="150" cy="150" r="146" fill="none" stroke="#c9a3ba" stroke-width="1" opacity=".55"/>
+        <circle cx="150.0" cy="4.0" r="3.2" fill="#c9a3ba"/><circle cx="253.2" cy="46.8" r="3.2" fill="#c9a3ba"/><circle cx="296.0" cy="150.0" r="3.2" fill="#c9a3ba"/><circle cx="253.2" cy="253.2" r="3.2" fill="#c9a3ba"/><circle cx="150.0" cy="296.0" r="3.2" fill="#c9a3ba"/><circle cx="46.8" cy="253.2" r="3.2" fill="#c9a3ba"/><circle cx="4.0" cy="150.0" r="3.2" fill="#c9a3ba"/><circle cx="46.8" cy="46.8" r="3.2" fill="#c9a3ba"/><path d="M150 150 L150.0 12.0 A138 138 0 0 1 247.6 52.4 Z" fill="#f1e4ec" stroke="#faf7f8" stroke-width="2"/><path d="M150 150 L247.6 52.4 A138 138 0 0 1 288.0 150.0 Z" fill="#4a2438" stroke="#faf7f8" stroke-width="2"/><path d="M150 150 L288.0 150.0 A138 138 0 0 1 247.6 247.6 Z" fill="#171017" stroke="#faf7f8" stroke-width="2"/><path d="M150 150 L247.6 247.6 A138 138 0 0 1 150.0 288.0 Z" fill="#a97b94" stroke="#faf7f8" stroke-width="2"/><path d="M150 150 L150.0 288.0 A138 138 0 0 1 52.4 247.6 Z" fill="#f1e4ec" stroke="#faf7f8" stroke-width="2"/><path d="M150 150 L52.4 247.6 A138 138 0 0 1 12.0 150.0 Z" fill="#4a2438" stroke="#faf7f8" stroke-width="2"/><path d="M150 150 L12.0 150.0 A138 138 0 0 1 52.4 52.4 Z" fill="#171017" stroke="#faf7f8" stroke-width="2"/><path d="M150 150 L52.4 52.4 A138 138 0 0 1 150.0 12.0 Z" fill="#a97b94" stroke="#faf7f8" stroke-width="2"/><text x="185.2" y="65.0" fill="#4a2438" font-size="14.5" font-weight="600" text-anchor="middle" dominant-baseline="middle" transform="rotate(22.5 185.2 65.0)">حظ أوفر</text><text x="235.0" y="114.8" fill="#ffffff" font-size="14.5" font-weight="600" text-anchor="middle" dominant-baseline="middle" transform="rotate(67.5 235.0 114.8)">خصم ٥ جنيه</text><text x="235.0" y="185.2" fill="#e9d5e2" font-size="14.5" font-weight="600" text-anchor="middle" dominant-baseline="middle" transform="rotate(112.5 235.0 185.2)">حظ أوفر</text><text x="185.2" y="235.0" fill="#ffffff" font-size="14.5" font-weight="600" text-anchor="middle" dominant-baseline="middle" transform="rotate(157.5 185.2 235.0)">كوكيز هدية</text><text x="114.8" y="235.0" fill="#4a2438" font-size="14.5" font-weight="600" text-anchor="middle" dominant-baseline="middle" transform="rotate(202.5 114.8 235.0)">حظ أوفر</text><text x="65.0" y="185.2" fill="#ffffff" font-size="14.5" font-weight="600" text-anchor="middle" dominant-baseline="middle" transform="rotate(247.5 65.0 185.2)">خصم ١٠٪</text><text x="65.0" y="114.8" fill="#e9d5e2" font-size="14.5" font-weight="600" text-anchor="middle" dominant-baseline="middle" transform="rotate(292.5 65.0 114.8)">حظ أوفر</text><text x="114.8" y="65.0" fill="#ffffff" font-size="14.5" font-weight="600" text-anchor="middle" dominant-baseline="middle" transform="rotate(337.5 114.8 65.0)">خصم ٥ جنيه</text>
+      </svg>
+      <div class="hub"><span class="h-shot">SHOT</span><span class="h-sub">لف واكسب</span></div>
+    </div>
+    <button id="spin">لف العجلة</button>
+    <div id="result" aria-live="polite"></div>
+    <div id="code"><div class="code-label">كود الخصم بتاعك — وريه للكاشير</div><div class="code-val" id="codeVal"></div></div>
+    <p class="wheel-note">الخصم بيستخدم في نفس اليوم، مرة واحدة.</p>
+  </section>
+
+  <section class="card fade d1">
+    <div class="sec-eyebrow">Menu</div>
+    <h2>المنيو بالأسعار</h2>
+    <p class="sub">كل الأسعار بالجنيه، من غير مفاجآت عند الكاشير.</p>
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="دور على مشروبك..." aria-label="بحث في المنيو">
+    </div>
+    <div id="noresult">مش لاقيين الصنف ده، جرب كلمة تانية</div>
+
+      <details class="cat" open>
+        <summary><span class="cat-name">قهوة</span><span class="cat-count">21 صنف</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="items"><li class="item"><span class="iname">إسبريسو سنجل</span><span class="dots"></span><span class="price">40<small>جنيه</small></span></li><li class="item"><span class="iname">إسبريسو دبل</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li><li class="item"><span class="iname">أمريكانو</span><span class="dots"></span><span class="price">60<small>جنيه</small></span></li><li class="item"><span class="iname">كورتادو</span><span class="dots"></span><span class="price">60<small>جنيه</small></span></li><li class="item"><span class="iname">ميكاتو سنجل</span><span class="dots"></span><span class="price">60<small>جنيه</small></span></li><li class="item"><span class="iname">ميكاتو دبل</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">فلات وايت</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">كابتشينو</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">لاتيه</span><span class="dots"></span><span class="price">60<small>جنيه</small></span></li><li class="item"><span class="iname">سبانش لاتيه</span><span class="dots"></span><span class="price">75<small>جنيه</small></span></li><li class="item"><span class="iname">بستاشيو سبانش لاتيه</span><span class="dots"></span><span class="price">80<small>جنيه</small></span></li><li class="item"><span class="iname">تركي ساده فاتح سنجل</span><span class="dots"></span><span class="price">25<small>جنيه</small></span></li><li class="item"><span class="iname">تركي ساده فاتح دبل</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li><li class="item"><span class="iname">تركي محوج فاتح سنجل</span><span class="dots"></span><span class="price">25<small>جنيه</small></span></li><li class="item"><span class="iname">تركي محوج فاتح دبل</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li><li class="item"><span class="iname">تركي كولومبي سنجل</span><span class="dots"></span><span class="price">25<small>جنيه</small></span></li><li class="item"><span class="iname">تركي كولومبي دبل</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li><li class="item"><span class="iname">تركي غامق ساده سنجل</span><span class="dots"></span><span class="price">25<small>جنيه</small></span></li><li class="item"><span class="iname">تركي غامق ساده دبل</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li><li class="item"><span class="iname">قهوة فرنساوي</span><span class="dots"></span><span class="price">40<small>جنيه</small></span></li><li class="item"><span class="iname">قهوة بندق</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li></ul>
+      </details>
+      <details class="cat">
+        <summary><span class="cat-name">شاي وأعشاب</span><span class="cat-count">7 صنف</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="items"><li class="item"><span class="iname">شاي أخضر</span><span class="dots"></span><span class="price">15<small>جنيه</small></span></li><li class="item"><span class="iname">شاي فواكه</span><span class="dots"></span><span class="price">30<small>جنيه</small></span></li><li class="item"><span class="iname">شاي حليب</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li><li class="item"><span class="iname">شاي إنجليزي</span><span class="dots"></span><span class="price">15<small>جنيه</small></span></li><li class="item"><span class="iname">أعشاب</span><span class="dots"></span><span class="price">20<small>جنيه</small></span></li><li class="item"><span class="iname">ينسون</span><span class="dots"></span><span class="price">15<small>جنيه</small></span></li><li class="item"><span class="iname">شاي</span><span class="dots"></span><span class="price">15<small>جنيه</small></span></li></ul>
+      </details>
+      <details class="cat">
+        <summary><span class="cat-name">مشروبات سخنة</span><span class="cat-count">12 صنف</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="items"><li class="item"><span class="iname">كراميل ميكاتو سخن</span><span class="dots"></span><span class="price">75<small>جنيه</small></span></li><li class="item"><span class="iname">وايت موكا سخن</span><span class="dots"></span><span class="price">75<small>جنيه</small></span></li><li class="item"><span class="iname">دارك موكا سخن</span><span class="dots"></span><span class="price">75<small>جنيه</small></span></li><li class="item"><span class="iname">هوت سيدر</span><span class="dots"></span><span class="price">65<small>جنيه</small></span></li><li class="item"><span class="iname">ماتشا لاتيه سخن</span><span class="dots"></span><span class="price">60<small>جنيه</small></span></li><li class="item"><span class="iname">هوت شوكليت</span><span class="dots"></span><span class="price">60<small>جنيه</small></span></li><li class="item"><span class="iname">هوت نوتيلا</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">هوت أوريو</span><span class="dots"></span><span class="price">75<small>جنيه</small></span></li><li class="item"><span class="iname">هوت لوتس</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">سحلب</span><span class="dots"></span><span class="price">65<small>جنيه</small></span></li><li class="item"><span class="iname">هوت بانانا شوت</span><span class="dots"></span><span class="price">100<small>جنيه</small></span></li><li class="item"><span class="iname">هوت موكا</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li></ul>
+      </details>
+      <details class="cat">
+        <summary><span class="cat-name">مشروبات باردة وبوبا</span><span class="cat-count">30 صنف</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="items"><li class="item"><span class="iname">ايس لاتيه</span><span class="dots"></span><span class="price">85<small>جنيه</small></span></li><li class="item"><span class="iname">ايس وايت موكا</span><span class="dots"></span><span class="price">75<small>جنيه</small></span></li><li class="item"><span class="iname">ايس موكا دارك</span><span class="dots"></span><span class="price">75<small>جنيه</small></span></li><li class="item"><span class="iname">ايس اسبانيش لاتيه</span><span class="dots"></span><span class="price">100<small>جنيه</small></span></li><li class="item"><span class="iname">ايس اسبانيش بستاشيو</span><span class="dots"></span><span class="price">105<small>جنيه</small></span></li><li class="item"><span class="iname">كراميل ميكاتو بارد</span><span class="dots"></span><span class="price">100<small>جنيه</small></span></li><li class="item"><span class="iname">ايس لاتيه فشار كراميل</span><span class="dots"></span><span class="price">100<small>جنيه</small></span></li><li class="item"><span class="iname">ايس بوبا حليب</span><span class="dots"></span><span class="price">80<small>جنيه</small></span></li><li class="item"><span class="iname">ايس بوبا حليب تارو</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">ايس بوبا حليب بلوبيري</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">ايس بوبا حليب فراولة</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">ايس بوبا حليب أوريو</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">ايس ماتشا</span><span class="dots"></span><span class="price">75<small>جنيه</small></span></li><li class="item"><span class="iname">ماتشا بلوبيري / فراولة</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">ايس كركديه</span><span class="dots"></span><span class="price">80<small>جنيه</small></span></li><li class="item"><span class="iname">فرابتشينو</span><span class="dots"></span><span class="price">110<small>جنيه</small></span></li><li class="item"><span class="iname">ميلك شيك</span><span class="dots"></span><span class="price">100<small>جنيه</small></span></li><li class="item"><span class="iname">فرابيه</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">سموذي</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">موهيتو</span><span class="dots"></span><span class="price">85<small>جنيه</small></span></li><li class="item"><span class="iname">موهيتو ريدبول</span><span class="dots"></span><span class="price">125<small>جنيه</small></span></li><li class="item"><span class="iname">ريد بل كلاسيك</span><span class="dots"></span><span class="price">100<small>جنيه</small></span></li><li class="item"><span class="iname">ايس تي</span><span class="dots"></span><span class="price">75<small>جنيه</small></span></li><li class="item"><span class="iname">ايس كريم</span><span class="dots"></span><span class="price">20<small>جنيه</small></span></li><li class="item"><span class="iname">بوبا إضافي</span><span class="dots"></span><span class="price">25<small>جنيه</small></span></li><li class="item"><span class="iname">كروسان صوص نوتيلا - شيكولاته</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">آيس أوريو بوبا</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">آيس وايت موكا بوبا</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">آيس دارك موكا بوبا</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">أوريو شيك</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li></ul>
+      </details>
+      <details class="cat">
+        <summary><span class="cat-name">إضافات</span><span class="cat-count">7 صنف</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="items"><li class="item"><span class="iname">سيراب</span><span class="dots"></span><span class="price">15<small>جنيه</small></span></li><li class="item"><span class="iname">حليب</span><span class="dots"></span><span class="price">15<small>جنيه</small></span></li><li class="item"><span class="iname">اسبريسو إضافي</span><span class="dots"></span><span class="price">25<small>جنيه</small></span></li><li class="item"><span class="iname">كريمة</span><span class="dots"></span><span class="price">20<small>جنيه</small></span></li><li class="item"><span class="iname">سحابة فوم</span><span class="dots"></span><span class="price">20<small>جنيه</small></span></li><li class="item"><span class="iname">بان كيك إضافي</span><span class="dots"></span><span class="price">20<small>جنيه</small></span></li><li class="item"><span class="iname">كوب ثلج</span><span class="dots"></span><span class="price">10<small>جنيه</small></span></li></ul>
+      </details>
+      <details class="cat">
+        <summary><span class="cat-name">كيك وحلويات</span><span class="cat-count">13 صنف</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="items"><li class="item"><span class="iname">تشيز كيك باشون</span><span class="dots"></span><span class="price">80<small>جنيه</small></span></li><li class="item"><span class="iname">تشيز كيك راسبيري</span><span class="dots"></span><span class="price">80<small>جنيه</small></span></li><li class="item"><span class="iname">تشيز كيك لوتس</span><span class="dots"></span><span class="price">80<small>جنيه</small></span></li><li class="item"><span class="iname">ريد فيلفيت</span><span class="dots"></span><span class="price">80<small>جنيه</small></span></li><li class="item"><span class="iname">تشيز كيك بلوبيري</span><span class="dots"></span><span class="price">80<small>جنيه</small></span></li><li class="item"><span class="iname">كيك عسل فانيليا</span><span class="dots"></span><span class="price">85<small>جنيه</small></span></li><li class="item"><span class="iname">كيك انجليزي شوكليت</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">كيك سنيكرز</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">مولتن كيك</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">براونيز</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">سينابون كيك</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">كوكيز استافد نوتيلا</span><span class="dots"></span><span class="price">15<small>جنيه</small></span></li><li class="item"><span class="iname">كوكيز استافد وايت شوكلت</span><span class="dots"></span><span class="price">15<small>جنيه</small></span></li></ul>
+      </details>
+      <details class="cat">
+        <summary><span class="cat-name">مشروبات جاهزة</span><span class="cat-count">6 صنف</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="items"><li class="item"><span class="iname">مياه</span><span class="dots"></span><span class="price">10<small>جنيه</small></span></li><li class="item"><span class="iname">مياه فوارة</span><span class="dots"></span><span class="price">20<small>جنيه</small></span></li><li class="item"><span class="iname">V7</span><span class="dots"></span><span class="price">30<small>جنيه</small></span></li><li class="item"><span class="iname">فيروز</span><span class="dots"></span><span class="price">30<small>جنيه</small></span></li><li class="item"><span class="iname">انيرجي</span><span class="dots"></span><span class="price">30<small>جنيه</small></span></li><li class="item"><span class="iname">بيبسي</span><span class="dots"></span><span class="price">25<small>جنيه</small></span></li></ul>
+      </details>
+      <details class="cat">
+        <summary><span class="cat-name">أكل ومخبوزات</span><span class="cat-count">26 صنف</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="items"><li class="item"><span class="iname">وافل كلاسيك</span><span class="dots"></span><span class="price">75<small>جنيه</small></span></li><li class="item"><span class="iname">وافل نوتيلا موز</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">وافل فورسيزون</span><span class="dots"></span><span class="price">90<small>جنيه</small></span></li><li class="item"><span class="iname">بان كيك كلاسيك صغير</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li><li class="item"><span class="iname">بان كيك 12 قطعة</span><span class="dots"></span><span class="price">60<small>جنيه</small></span></li><li class="item"><span class="iname">بان كيك نوتيلا موز صغير</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">بان كيك نوتيلا موز كبير</span><span class="dots"></span><span class="price">80<small>جنيه</small></span></li><li class="item"><span class="iname">بان كيك فورسيزون صغير</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">بان كيك فورسيزون كبير</span><span class="dots"></span><span class="price">80<small>جنيه</small></span></li><li class="item"><span class="iname">سندوتش لانشون مع كيري - حبة كاملة</span><span class="dots"></span><span class="price">35<small>جنيه</small></span></li><li class="item"><span class="iname">سندوتش لانشون مع كيري - فينو</span><span class="dots"></span><span class="price">40<small>جنيه</small></span></li><li class="item"><span class="iname">سندوتش مكس جبن - حبة كاملة</span><span class="dots"></span><span class="price">45<small>جنيه</small></span></li><li class="item"><span class="iname">سندوتش مكس جبن - فينو</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li><li class="item"><span class="iname">سندوتش مربى / حلاوة بالقشطة - حبة كاملة</span><span class="dots"></span><span class="price">35<small>جنيه</small></span></li><li class="item"><span class="iname">سندوتش مربى / حلاوة بالقشطة - فينو</span><span class="dots"></span><span class="price">40<small>جنيه</small></span></li><li class="item"><span class="iname">سندوتش جبنة فلامنك - حبة كاملة</span><span class="dots"></span><span class="price">60<small>جنيه</small></span></li><li class="item"><span class="iname">سندوتش جبنة فلامنك - فينو</span><span class="dots"></span><span class="price">65<small>جنيه</small></span></li><li class="item"><span class="iname">كروسان لانشون مع كيري</span><span class="dots"></span><span class="price">45<small>جنيه</small></span></li><li class="item"><span class="iname">كروسان مكس جبن</span><span class="dots"></span><span class="price">55<small>جنيه</small></span></li><li class="item"><span class="iname">كروسان مربى / حلاوة بالقشطة</span><span class="dots"></span><span class="price">45<small>جنيه</small></span></li><li class="item"><span class="iname">ريد بول كانز</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">كرواسون سادة</span><span class="dots"></span><span class="price">30<small>جنيه</small></span></li><li class="item"><span class="iname">بان كيك 24 قطعة</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">كرواسون مكس تركي بيستو</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li><li class="item"><span class="iname">كرواسون مكس تشيز</span><span class="dots"></span><span class="price">50<small>جنيه</small></span></li><li class="item"><span class="iname">كرواسون بيستو تشيز</span><span class="dots"></span><span class="price">70<small>جنيه</small></span></li></ul>
+      </details>
+  </section>
 </main>
-<footer>قدام جامعة المنوفية الأهلية، طوخ طنبشا<br>السبت للخميس من 9 الصبح لـ5 العصر — الجمعة أجازة</footer>
+
+<footer class="fade d2">
+  <img class="logo" src="logo.svg" alt="SHOT">
+  <div class="foot-line">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+    <span>قدام <b>جامعة المنوفية الأهلية</b>، طوخ طنبشا</span>
+  </div>
+  <div class="foot-line">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+    <span>السبت للخميس من <b>٩ الصبح لـ٥ العصر</b> — الجمعة أجازة</span>
+  </div>
+  <nav class="foot-social">
+    <a href="https://instagram.com/shot.coffee.more" aria-label="انستجرام شوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6" fill="currentColor"/></svg></a>
+    <a href="https://facebook.com/profile.php?id=61596725564076" aria-label="فيسبوك شوت"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5z"/></svg></a>
+    <a href="https://tiktok.com/@shot.cafe1" aria-label="تيك توك شوت"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 6.3a5 5 0 0 1-3.5-4.1V2h-3.4v13.7a2.9 2.9 0 1 1-2-2.7V9.4a6.3 6.3 0 1 0 5.4 6.3V8.6a8.3 8.3 0 0 0 4.7 1.5V6.7c-.4 0-.8-.2-1.2-.4z"/></svg></a>
+    <a href="https://wa.me/201018587752" aria-label="واتساب الكافيه"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></a>
+  </nav>
+  <div class="copy">Shot Coffee — Tokh Tanbasha</div>
+</footer>
+
 <script>
-const prizes=[{t:'حظ أوفر',p:50,win:false},{t:'خصم 5 جنيه',p:25,win:true},{t:'كوكيز هدية مع أي مشروب',p:15,win:true},{t:'خصم 10%',p:10,win:true}];
-const btn=document.getElementById('spin'),res=document.getElementById('result'),code=document.getElementById('code'),wheel=document.getElementById('wheel');
+// الجوائز ونسبها: حظ أوفر 50% — خصم 5 جنيه 25% — كوكيز هدية 15% — خصم 10% بنسبة 10%
+const prizes=[
+ {t:'حظ أوفر',p:50,win:false,segs:[0,2,4,6]},
+ {t:'خصم 5 جنيه',p:25,win:true,segs:[1,7]},
+ {t:'كوكيز هدية مع أي مشروب',p:15,win:true,segs:[3]},
+ {t:'خصم 10%',p:10,win:true,segs:[5]}
+];
+const btn=document.getElementById('spin'),res=document.getElementById('result'),
+      code=document.getElementById('code'),codeVal=document.getElementById('codeVal'),
+      wheel=document.getElementById('wheel');
 const today=new Date().toISOString().slice(0,10);
-if(localStorage.getItem('shotSpin')===today){btn.disabled=true;btn.textContent='لعبت النهاردة، تعالى بكرة';const last=localStorage.getItem('shotPrize');if(last)res.textContent=last;const c=localStorage.getItem('shotCode');if(c){code.style.display='block';code.textContent=c;}}
+function showCode(c){code.style.display='block';codeVal.textContent=c;}
+if(localStorage.getItem('shotSpin')===today){
+  btn.disabled=true;btn.textContent='لعبت النهاردة، تعالى بكرة';
+  const last=localStorage.getItem('shotPrize');if(last)res.textContent=last;
+  const c=localStorage.getItem('shotCode');if(c)showCode(c);
+}
 btn.onclick=()=>{
- let r=Math.random()*100,acc=0,prize=prizes[0];
- for(const z of prizes){acc+=z.p;if(r<acc){prize=z;break;}}
- btn.disabled=true;const deg=1800+Math.random()*360;wheel.style.transform='rotate('+deg+'deg)';
- setTimeout(()=>{
-   localStorage.setItem('shotSpin',today);
-   const msg=prize.win?('مبروك! كسبت '+prize.t+' 🎉'):'حظ أوفر المرة دي، جرب بكرة';
-   res.textContent=msg;localStorage.setItem('shotPrize',msg);
-   if(prize.win){const c='SHOT-'+today.replaceAll('-','').slice(4)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();code.style.display='block';code.textContent=c;localStorage.setItem('shotCode',c);}
-   btn.textContent='لعبت النهاردة، تعالى بكرة';
- },4600);
+  let r=Math.random()*100,acc=0,prize=prizes[0];
+  for(const z of prizes){acc+=z.p;if(r<acc){prize=z;break;}}
+  btn.disabled=true;btn.textContent='العجلة بتلف...';res.textContent='';
+  const seg=prize.segs[Math.floor(Math.random()*prize.segs.length)];
+  // مركز القطاع تحت المؤشر اللي فوق، مع هامش عشوائي جوه القطاع
+  const jitter=(Math.random()*26-13);
+  const target=360*6-(seg*45+22.5)+jitter;
+  wheel.style.transform='rotate('+target+'deg)';
+  setTimeout(()=>{
+    localStorage.setItem('shotSpin',today);
+    const msg=prize.win?('مبروك، كسبت '+prize.t):'حظ أوفر المرة دي، جرب بكرة';
+    res.textContent=msg;localStorage.setItem('shotPrize',msg);
+    if(prize.win){
+      const c='SHOT-'+today.replaceAll('-','').slice(4)+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+      showCode(c);localStorage.setItem('shotCode',c);
+    }
+    btn.textContent='لعبت النهاردة، تعالى بكرة';
+  },5300);
 };
 
-const search=document.getElementById('search'),cats=[...document.querySelectorAll('details.cat')],nores=document.getElementById('noresult');
+const search=document.getElementById('search'),
+      cats=[...document.querySelectorAll('details.cat')],
+      nores=document.getElementById('noresult');
 search.addEventListener('input',()=>{
- const q=search.value.trim();let any=false;
- cats.forEach(c=>{let hit=false;c.querySelectorAll('.item').forEach(i=>{const show=!q||i.textContent.includes(q);i.style.display=show?'flex':'none';if(show)hit=true;});
-  c.style.display=hit?'block':'none';if(q&&hit)c.open=true;if(hit)any=true;});
- nores.style.display=any?'none':'block';
+  const q=search.value.trim();let any=false;
+  cats.forEach(c=>{
+    let hit=false;
+    c.querySelectorAll('.item').forEach(i=>{
+      const show=!q||i.textContent.includes(q);
+      i.style.display=show?'flex':'none';if(show)hit=true;
+    });
+    c.style.display=hit?'block':'none';
+    if(q&&hit)c.open=true;
+    if(hit)any=true;
+  });
+  nores.style.display=any?'none':'block';
 });
-</script></body></html>
+</script>
+</body>
+</html>
