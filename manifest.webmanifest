@@ -19,7 +19,7 @@
   "lang": "ar",
   "name": "سيستم شوت",
   "orientation": "portrait",
-  "scope": "./",
+  "scope": "./index.html",
   "short_name": "سيستم شوت",
   "start_url": "./index.html",
   "theme_color": "#141017"
