@@ -1,7 +1,8 @@
-/* سيستم شوت service worker v2: شبكة أولًا لملفات الواجهة عشان التحديث يوصل
-   من غير إعادة تثبيت، وكاش احتياطي للشغل من غير نت. البيانات في localStorage. */
-const CACHE = "shot-pwa-v2";
-const SHELL = ["./","./index.html","./styles.css","./app.js","./data.js","./manifest.webmanifest","./icon.svg","./logo.svg"];
+/* سيستم شوت service worker v3: ملفات بإصدار جديد (styles-v3/app-v3/data-v3)
+   عشان كاش النسخ القديمة ما يمسكش الشكل القديم. شبكة أولًا وكاش احتياطي
+   للشغل من غير نت. البيانات وإعداد المزامنة في localStorage. */
+const CACHE = "shot-pwa-v3";
+const SHELL = ["./","./index.html","./styles-v3.css","./app-v3.js","./data-v3.js","./manifest.webmanifest","./icon.svg","./logo.svg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -17,5 +18,5 @@ self.addEventListener("fetch", (e) => {
     const copy = res.clone();
     caches.open(CACHE).then((c) => c.put(e.request, copy));
     return res;
-  }).catch(() => caches.match(e.request)));
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

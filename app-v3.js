@@ -1,0 +1,404 @@
+"use strict";
+/* سيستم شوت — البرنامج الكامل على الموبايل.
+   محلي أولًا: كل عملية تتسجل على الجهاز بـoperationId، والمزامنة للشيت
+   ما بتتأكدش غير برد الخدمة، وإعادة المحاولة آمنة من غير تكرار. */
+const STORE_KEY = "shot_pwa_v2";
+const OLD_STORE_KEY = "shot_pwa_v1";
+const STOCK_KEY = "shot_pwa_stock_v1";
+const ENDPOINT_KEY = "shot_pwa_endpoint";   // نفس مفاتيح النسخة القديمة: إعداد تيمو ما يضيعش
+const TOKEN_KEY = "shot_pwa_token";
+const DATA = (typeof window !== "undefined" && window.SHOT_DATA) || { menu: [], stock: [], history: [], fixed: [] };
+
+/* ---------- منطق نقي قابل للاختبار ---------- */
+function deductionsFor(menuItem, qty) {
+  if (!menuItem || !menuItem.recipe) return [];
+  return menuItem.recipe.map((r) => ({ ing: r.ing, q: Math.round(r.q * qty * 100) / 100 }));
+}
+function applyDeductions(stock, deductions) {
+  const next = stock.map((s) => ({ ...s }));
+  for (const d of deductions) {
+    const s = next.find((x) => x.name === d.ing);
+    if (s && s.known && s.qty != null) s.qty = Math.round((s.qty - d.q) * 100) / 100;
+    else if (!s) next.push({ name: d.ing, qty: null, known: false, cost: null });
+  }
+  return next;
+}
+function applyPurchase(stock, ingredient, qty, amount) {
+  const next = stock.map((s) => ({ ...s }));
+  let s = next.find((x) => x.name === ingredient);
+  if (!s) { s = { name: ingredient, qty: null, known: false, cost: null }; next.push(s); }
+  if (qty > 0) {
+    s.qty = Math.round(((s.known && s.qty != null ? s.qty : 0) + qty) * 100) / 100;
+    s.known = true;
+    if (amount > 0) s.cost = Math.round((amount / qty) * 10000) / 10000; // تكلفة الوحدة
+  }
+  return next;
+}
+function summarize(ops, fromISO, toISO) {
+  const inRange = ops.filter((o) => o.occurredAt >= fromISO && o.occurredAt < toISO);
+  const sum = (f) => inRange.filter(f).reduce((a, o) => a + o.amountPiasters, 0) / 100;
+  const sales = sum((o) => o.type === "sale");
+  const purchases = sum((o) => o.type === "expense" && o.kind === "ingredient");
+  const operating = sum((o) => o.type === "expense" && o.kind === "operating");
+  const fixed = sum((o) => o.type === "expense" && o.kind === "fixed");
+  const advances = sum((o) => o.type === "expense" && o.kind === "advance");
+  return { sales, purchases, operating, fixed, advances,
+    netBeforeFixed: sales - purchases - operating,
+    netAfterFixed: sales - purchases - operating - fixed,
+    drawer: sales - purchases - operating - fixed - advances, count: inRange.length };
+}
+function topItems(ops, fromISO, toISO, n) {
+  const map = new Map();
+  for (const o of ops) {
+    if (o.type !== "sale" || o.occurredAt < fromISO || o.occurredAt >= toISO) continue;
+    const cur = map.get(o.itemName) || { name: o.itemName, qty: 0, amount: 0 };
+    cur.qty += Number(o.qty) || 1; cur.amount += o.amountPiasters / 100;
+    map.set(o.itemName, cur);
+  }
+  return [...map.values()].sort((a, b) => b.amount - a.amount).slice(0, n || 10);
+}
+function stockValue(stock) {
+  return stock.filter((s) => s.known && s.qty != null && s.cost != null)
+    .reduce((a, s) => a + s.qty * s.cost, 0);
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { deductionsFor, applyDeductions, applyPurchase, summarize, topItems, stockValue };
+}
+
+/* ---------- واجهة المتصفح ---------- */
+if (typeof document !== "undefined") {
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => (Math.round(n * 100) / 100).toLocaleString("ar-EG") + " ج";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function loadJSON(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } }
+let state = loadJSON(STORE_KEY, null);
+if (!state) { // ترحيل عمليات النسخة المختصرة + تاريخ ديسمبر
+  const old = loadJSON(OLD_STORE_KEY, { ops: [] });
+  state = { ops: [...(old.ops || []), ...DATA.history] };
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+let stock = loadJSON(STOCK_KEY, null);
+if (!stock) { stock = DATA.stock; localStorage.setItem(STOCK_KEY, JSON.stringify(stock)); }
+const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
+const saveStock = () => localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
+
+(function applySetupFragment() {
+  try {
+    const m = location.hash.match(/setup=([A-Za-z0-9_-]+)/); if (!m) return;
+    const cfg = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+    if (cfg.endpoint) localStorage.setItem(ENDPOINT_KEY, cfg.endpoint);
+    if (cfg.token) localStorage.setItem(TOKEN_KEY, cfg.token);
+    history.replaceState(null, "", location.pathname + location.search);
+  } catch (e) { /* تجاهل إعداد غير صالح */ }
+})();
+
+const newId = () => (crypto.randomUUID ? crypto.randomUUID()
+  : "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10));
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3400); }
+
+function addOp(type, fields) {
+  const op = { operationId: newId(), type, kind: fields.kind || null, itemName: fields.item,
+    qty: fields.qty || 1, unitPricePiasters: fields.unitPrice != null ? Math.round(fields.unitPrice * 100) : null,
+    amountPiasters: Math.round(fields.amount * 100), note: fields.note || "",
+    recipeDeductions: fields.deductions || [], ingredient: fields.ingredient || null,
+    ingredientQty: fields.ingredientQty || null, unit: fields.unit || "",
+    occurredAt: new Date().toISOString(), source: "shot-pwa", status: "pending", attempts: 0, lastError: null, sheetRow: null };
+  state.ops.unshift(op); save(); render();
+  toast("اتسجلت على الموبايل. لسه ما وصلتش الشيت.");
+  syncOp(op);
+  return op;
+}
+
+async function syncOp(op) {
+  if (op.status === "synced" || op.historical) return true;
+  const endpoint = localStorage.getItem(ENDPOINT_KEY);
+  if (!endpoint) { op.lastError = "خدمة المزامنة لسه مش مربوطة"; save(); render(); return false; }
+  op.attempts += 1; save(); render();
+  try {
+    const res = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ operationId: op.operationId, type: op.type, kind: op.kind, itemName: op.itemName,
+        qty: op.qty, unitPricePiasters: op.unitPricePiasters, amountPiasters: op.amountPiasters, note: op.note,
+        recipeDeductions: op.recipeDeductions, ingredient: op.ingredient, ingredientQty: op.ingredientQty,
+        unit: op.unit, occurredAt: op.occurredAt, source: op.source, token: localStorage.getItem(TOKEN_KEY) || "" }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok !== true || data.operationId !== op.operationId)
+      throw new Error(data.error || ("رد غير مؤكد من الخدمة (" + res.status + ")"));
+    op.status = "synced"; op.sheetRow = data.sheetRow ?? null; op.lastError = null; save(); render();
+    toast(data.duplicate ? "كانت وصلت قبل كده، ما اتكررتش." : "وصلت الشيت واتأكدت.");
+    return true;
+  } catch (err) {
+    op.status = "failed"; op.lastError = String(err && err.message ? err.message : err); save(); render();
+    toast("المزامنة فشلت، العملية محفوظة على الموبايل وتقدر تعيد المحاولة.");
+    return false;
+  }
+}
+async function syncAll() {
+  const pending = state.ops.filter((o) => o.status !== "synced" && !o.historical);
+  if (!pending.length) { toast("مفيش عمليات مستنية المزامنة."); return; }
+  for (const op of pending) await syncOp(op);
+}
+
+/* ----- البيع والمنيو ----- */
+let selectedItem = null, activeCat = "الكل";
+const cats = ["الكل", ...new Set(DATA.menu.map((m) => m.cat))];
+function renderMenu() {
+  $("#catChips").innerHTML = cats.map((c) =>
+    `<button type="button" class="chip ${c === activeCat ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+  document.querySelectorAll("[data-cat]").forEach((b) => b.addEventListener("click", () => { activeCat = b.dataset.cat; renderMenu(); }));
+  const q = ($("#menuSearch").value || "").trim();
+  const items = DATA.menu.filter((m) => (activeCat === "الكل" || m.cat === activeCat) && (!q || m.name.includes(q)));
+  $("#menuGrid").innerHTML = items.length ? items.map((m) =>
+    `<button type="button" class="menu-item ${selectedItem && selectedItem.id === m.id ? "sel" : ""}" data-menu="${m.id}">
+       <span>${esc(m.name)}</span><b>${fmt(m.price)}</b>${m.recipe.length ? "" : '<small>من غير ريسبي</small>'}</button>`).join("")
+    : '<p class="empty">مفيش صنف بالاسم ده</p>';
+  document.querySelectorAll("[data-menu]").forEach((b) => b.addEventListener("click", () => {
+    selectedItem = DATA.menu.find((m) => m.id === Number(b.dataset.menu));
+    const f = $("#saleForm"); f.item.value = selectedItem.name; f.price.value = selectedItem.price;
+    $("#saleTitle").textContent = selectedItem.name + (selectedItem.note ? " — " + selectedItem.note : "");
+    renderMenu(); updateSalePreview();
+  }));
+}
+function updateSalePreview() {
+  const f = $("#saleForm"), qty = Number(f.qty.value) || 1, price = Number(f.price.value) || 0;
+  const ded = selectedItem && f.item.value === selectedItem.name ? deductionsFor(selectedItem, qty) : [];
+  $("#salePreview").innerHTML = `الإجمالي: <b>${fmt(qty * price)}</b><br>هيتخصم من المخزون: ` +
+    (ded.length ? ded.map((d) => `${esc(d.ing)} ${d.q}`).join(" + ") : "مفيش ريسبي للصنف ده، مش هيتخصم حاجة");
+}
+$("#menuSearch").addEventListener("input", renderMenu);
+$("#saleForm").addEventListener("input", updateSalePreview);
+$("#saleForm").addEventListener("submit", (e) => {
+  e.preventDefault(); const f = new FormData(e.target);
+  const qty = Number(f.get("qty")) || 1, price = Number(f.get("price")) || 0;
+  const item = selectedItem && f.get("item") === selectedItem.name ? selectedItem : null;
+  const ded = deductionsFor(item, qty);
+  stock = applyDeductions(stock, ded); saveStock();
+  addOp("sale", { item: f.get("item"), qty, unitPrice: price, amount: qty * price, note: f.get("note"), deductions: ded });
+  e.target.reset(); e.target.qty.value = 1; selectedItem = null; $("#saleTitle").textContent = "اختار صنف من فوق";
+  renderMenu(); updateSalePreview();
+});
+
+/* ----- المصروف ----- */
+function renderIngredients() {
+  $("#ingredientSelect").innerHTML = stock.map((s) => `<option>${esc(s.name)}</option>`).join("");
+}
+function updateExpensePreview() {
+  const kind = $("#expenseKind").value, isIng = kind === "ingredient";
+  $("#ingWrap").style.display = isIng ? "" : "none";
+  $("#ingQtyWrap").style.display = isIng ? "" : "none";
+  const f = $("#expenseForm"), qty = Number(f.ingredientQty.value) || 0, amt = Number(f.amount.value) || 0;
+  $("#expensePreview").textContent = isIng
+    ? (qty > 0 ? `هيتزود مخزون ${f.ingredient.value} بـ${qty}، وتكلفة الوحدة هتبقى ${fmt(amt / qty)}` : "اكتب الكمية المشتراة عشان المخزون يتزود")
+    : kind === "advance" ? "سلفة شخصية: تنقص الدرج، ومش بتتحسب مصروف كافيه" : "";
+}
+$("#expenseForm").addEventListener("input", updateExpensePreview);
+$("#expenseForm").addEventListener("submit", (e) => {
+  e.preventDefault(); const f = new FormData(e.target), kind = f.get("kind");
+  const qty = Number(f.get("ingredientQty")) || 0, amt = Number(f.get("amount")) || 0;
+  if (kind === "ingredient" && qty > 0) { stock = applyPurchase(stock, f.get("ingredient"), qty, amt); saveStock(); }
+  addOp("expense", { kind, item: f.get("item"), amount: amt, note: f.get("note"),
+    ingredient: kind === "ingredient" ? f.get("ingredient") : null,
+    ingredientQty: kind === "ingredient" ? qty : null, unit: f.get("unit") || "" });
+  e.target.reset(); updateExpensePreview();
+});
+
+/* ----- المخزون ----- */
+let stockFilter = "all";
+document.querySelectorAll("[data-stockfilter]").forEach((b) => b.addEventListener("click", () => { stockFilter = b.dataset.stockfilter; document.querySelectorAll("[data-stockfilter]").forEach((x) => x.classList.toggle("active", x === b)); render(); }));
+$("#stockSearch").addEventListener("input", render);
+function stockRow(s) {
+  const low = s.known && s.qty != null && ((s.min != null && s.qty <= s.min) || s.qty <= 0);
+  const badge = !s.known ? '<span class="badge failed">محتاج جرد</span>'
+    : low ? '<span class="badge pending">قرب يخلص</span>' : '<span class="badge synced">معروف</span>';
+  return `<li><div><div>${esc(s.name)}</div>
+    <div class="meta">الكمية: ${s.known && s.qty != null ? s.qty : "غير معروفة"}${s.cost != null ? " · تكلفة الوحدة: " + fmt(s.cost) : " · التكلفة غير معروفة"}</div>
+    <div class="count-row"><input type="number" step="0.01" min="0" placeholder="جرد فعلي" id="count-${esc(s.name)}">
+    <button class="retry" data-count="${esc(s.name)}">ثبت الجرد</button></div></div>${badge}</li>`;
+}
+
+/* ----- التقارير والإقفال ----- */
+const monthRange = (ym) => { const [y, m] = ym.split("-").map(Number);
+  return [ym + "-01T00:00:00", `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01T00:00:00`]; };
+const dayRange = (d) => { const next = new Date(d + "T12:00:00"); next.setDate(next.getDate() + 1);
+  return [d + "T00:00:00", next.toISOString().slice(0, 10) + "T00:00:00"]; };
+function reportHTML(title, r) {
+  return `<div class="panel"><h2>${title}</h2><table class="report">
+    <tr><td>المبيعات</td><td>${fmt(r.sales)}</td></tr>
+    <tr><td>شراء خامات</td><td>${fmt(r.purchases)}</td></tr>
+    <tr><td>مصروف تشغيل</td><td>${fmt(r.operating)}</td></tr>
+    <tr><td>ثابت شهري مسجل</td><td>${fmt(r.fixed)}</td></tr>
+    <tr><td>سلف شخصية (منفصلة)</td><td>${fmt(r.advances)}</td></tr>
+    <tr class="strong"><td>صافي قبل الثابت</td><td>${fmt(r.netBeforeFixed)}</td></tr>
+    <tr class="strong"><td>صافي بعد الثابت المسجل</td><td>${fmt(r.netAfterFixed)}</td></tr>
+    <tr class="strong"><td>حركة الدرج</td><td>${fmt(r.drawer)}</td></tr></table></div>`;
+}
+let reportFilter = "month";
+document.querySelectorAll("[data-reportfilter]").forEach((btn) => btn.addEventListener("click", () => {
+  reportFilter = btn.dataset.reportfilter;
+  document.querySelectorAll("[data-reportfilter]").forEach((x) => x.classList.toggle("active", x === btn));
+  renderReports();
+}));
+function renderReports() {
+  const ym = $("#reportMonth").value, day = $("#reportDay").value;
+  const todayDs = new Date().toISOString().slice(0, 10);
+  let html = "";
+  if (reportFilter === "today") { const [a, b] = dayRange(todayDs); html += reportHTML("النهاردة " + todayDs, summarize(state.ops, a, b)); }
+  else if (reportFilter === "since") { const [, b] = dayRange(todayDs); html += reportHTML("من 1/12 لحد النهاردة", summarize(state.ops, "2026-12-01T00:00:00", b)); }
+  else if (reportFilter === "custom") {
+    if (day) { const [a, b] = dayRange(day); html += reportHTML("يوم " + day, summarize(state.ops, a, b)); }
+    if (ym) { const [a, b] = monthRange(ym); html += reportHTML("شهر " + ym, summarize(state.ops, a, b)); }
+  } else if (ym) { const [a, b] = monthRange(ym); html += reportHTML("الشهر ده " + ym, summarize(state.ops, a, b)); }
+  if (ym) { const [a, b] = monthRange(ym);
+    $("#topItems").innerHTML = topItems(state.ops, a, b).map((t) =>
+      `<li><div>${esc(t.name)}</div><div class="meta">${t.qty} مرة · ${fmt(t.amount)}</div></li>`).join("") || '<li class="empty">مفيش مبيعات</li>'; }
+  $("#reportBox").innerHTML = html;
+}
+$("#reportMonth").addEventListener("change", renderReports);
+$("#reportDay").addEventListener("change", renderReports);
+
+function closeCSV(ym) {
+  const [a, b] = monthRange(ym), r = summarize(state.ops, a, b);
+  const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const rows = [["إقفال شهر", ym], [], ["الملخص", "جنيه"],
+    ["المبيعات", r.sales], ["شراء خامات", r.purchases], ["مصروف تشغيل", r.operating],
+    ["ثابت شهري مسجل", r.fixed], ["سلف شخصية منفصلة", r.advances],
+    ["صافي قبل الثابت", r.netBeforeFixed], ["صافي بعد الثابت المسجل", r.netAfterFixed], ["حركة الدرج", r.drawer],
+    ["قيمة المخزون المعروف التكلفة", Math.round(stockValue(stock) * 100) / 100],
+    ["مكونات محتاجة جرد", stock.filter((s) => !s.known).length], [],
+    ["يوم بيوم", "مبيعات", "خامات", "تشغيل", "سلف", "درج"]];
+  const [y, m] = ym.split("-").map(Number), days = new Date(y, m, 0).getDate();
+  for (let d = 1; d <= days; d++) {
+    const ds = `${ym}-${String(d).padStart(2, "0")}`, [da, db] = dayRange(ds), dr = summarize(state.ops, da, db);
+    if (dr.count) rows.push([ds, dr.sales, dr.purchases, dr.operating, dr.advances, dr.drawer]);
+  }
+  rows.push([], ["المبيعات", "الصنف", "الكمية", "المبلغ"]);
+  state.ops.filter((o) => o.type === "sale" && o.occurredAt >= a && o.occurredAt < b)
+    .forEach((o) => rows.push([o.occurredAt.slice(0, 10), o.itemName, o.qty, o.amountPiasters / 100]));
+  rows.push([], ["المصاريف والسلف", "البيان", "النوع", "المبلغ"]);
+  const kindAr = { ingredient: "شراء خامة", operating: "تشغيل", advance: "سلفة شخصية", fixed: "ثابت" };
+  state.ops.filter((o) => o.type === "expense" && o.occurredAt >= a && o.occurredAt < b)
+    .forEach((o) => rows.push([o.occurredAt.slice(0, 10), o.itemName, kindAr[o.kind] || o.kind, o.amountPiasters / 100]));
+  rows.push([], ["الجرد", "الكمية", "تكلفة الوحدة", "الحالة"]);
+  stock.forEach((s) => rows.push([s.name, s.known ? s.qty : "", s.cost ?? "", s.known ? "معروف" : "محتاج جرد"]));
+  return "\ufeff" + rows.map((r2) => r2.map(q).join(",")).join("\r\n");
+}
+$("#closeDownloadBtn").addEventListener("click", () => {
+  const ym = $("#reportMonth").value; if (!ym) return toast("اختار الشهر الأول");
+  const blob = new Blob([closeCSV(ym)], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `إقفال-شوت-${ym}.csv`; a.click(); URL.revokeObjectURL(a.href);
+  toast("نزل ملف إقفال الشهر، ابعته لمستر وليد");
+});
+$("#closeShareBtn").addEventListener("click", async () => {
+  const ym = $("#reportMonth").value; if (!ym) return toast("اختار الشهر الأول");
+  const [a, b] = monthRange(ym), r = summarize(state.ops, a, b);
+  const text = `إقفال شوت ${ym}\nالمبيعات: ${fmt(r.sales)}\nشراء خامات: ${fmt(r.purchases)}\nتشغيل: ${fmt(r.operating)}\nثابت مسجل: ${fmt(r.fixed)}\nسلف منفصلة: ${fmt(r.advances)}\nصافي بعد الثابت: ${fmt(r.netAfterFixed)}\nحركة الدرج: ${fmt(r.drawer)}`;
+  if (navigator.share) { try { await navigator.share({ title: "إقفال شوت " + ym, text }); } catch (e) {} }
+  else { await navigator.clipboard.writeText(text).catch(() => {}); toast("اتنسخ ملخص الإقفال"); }
+});
+
+/* ----- العرض العام ----- */
+const statusLabel = { pending: "في الانتظار", synced: "وصلت الشيت", failed: "فشلت — أعد المحاولة" };
+const kindAr = { ingredient: "شراء خامة", operating: "تشغيل", advance: "سلفة شخصية", fixed: "ثابت" };
+function opRow(op) {
+  const li = document.createElement("li");
+  const when = new Date(op.occurredAt).toLocaleString("ar-EG");
+  const label = op.type === "sale" ? "بيع" : (kindAr[op.kind] || "مصروف");
+  li.innerHTML = `<div><div>${label}: ${esc(op.itemName)} × ${op.qty || 1} — ${fmt(op.amountPiasters / 100)}</div>
+    <div class="meta">${when}${op.historical ? " · تاريخي من الشيت" : ""}${op.attempts ? " · محاولات: " + op.attempts : ""}${op.lastError ? " · " + esc(op.lastError) : ""}</div></div>
+    <div style="display:grid;gap:6px;justify-items:end"><span class="badge ${op.status}">${statusLabel[op.status]}</span>
+    ${op.status !== "synced" ? `<button class="retry" data-retry="${op.operationId}">إعادة</button>` : ""}</div>`;
+  return li;
+}
+function render() {
+  const today = new Date(), ds = today.toISOString().slice(0, 10), ymNow = ds.slice(0, 7);
+  const [a, b] = dayRange(ds), r = summarize(state.ops, a, b);
+  const [ma, mb] = monthRange(ymNow), mr = summarize(state.ops, ma, mb);
+  const since = summarize(state.ops, "2026-12-01T00:00:00", b);
+  const fixedEntries = (DATA.fixed || []).filter((f) => f.month === ymNow);
+  const fixedTotal = (fixedEntries.length ? fixedEntries : (DATA.fixed || [])).reduce((x, f) => x + f.amount, 0);
+  const fixedDue = Math.max(fixedTotal, mr.fixed);
+  $("#todayLabel").textContent = today.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("#drawerBalance").textContent = fmt(since.drawer);
+  const pct = fixedTotal > 0 ? Math.min(100, Math.round(mr.sales / fixedTotal * 100)) : 0;
+  $("#monthProgressBar").style.width = pct + "%";
+  $("#monthProgressLabel").textContent = `مبيعات الشهر ${fmt(mr.sales)} من الثابت ${fmt(fixedTotal)} (${pct}%)`;
+  $("#sumSalesToday").textContent = fmt(r.sales);
+  $("#sumSalesMonth").textContent = fmt(mr.sales);
+  $("#sumPurchases").textContent = fmt(mr.purchases);
+  $("#sumOperating").textContent = fmt(mr.operating);
+  $("#sumAdvances").textContent = fmt(mr.advances);
+  $("#sumNetAfterFixed").textContent = fmt(mr.sales - mr.purchases - mr.operating - fixedDue);
+  const hospitality = state.ops.filter((o) => o.occurredAt >= ma && o.occurredAt < mb && (o.note || "").includes("ضيافة"))
+    .reduce((x, o) => x + o.amountPiasters, 0) / 100;
+  $("#hospitalityLine").textContent = hospitality > 0 ? `منها ضيافة كوكيز ترحيبية: ${fmt(hospitality)}` : "";
+  const pending = state.ops.filter((o) => o.status !== "synced" && !o.historical).length;
+  const unknown = stock.filter((s) => !s.known).length;
+  const low = stock.filter((s) => s.known && s.qty != null && ((s.min != null && s.qty <= s.min) || s.qty <= 0)).length;
+  const attention = [];
+  if (pending) attention.push({ text: `${pending} عملية لسه ما وصلتش الشيت`, tab: "queue", badge: "مزامنة" });
+  if (!localStorage.getItem(ENDPOINT_KEY)) attention.push({ text: "المزامنة لسه مش مربوطة على الجهاز ده", tab: "queue", badge: "ربط" });
+  if (unknown) attention.push({ text: `${unknown} مكوّن محتاج جرد فعلي`, tab: "stock", badge: "جرد" });
+  if (low) attention.push({ text: `${low} مكوّن ناقص أو قرب يخلص`, tab: "stock", badge: "ناقص" });
+  $("#attentionList").innerHTML = attention.length ? attention.map((x) =>
+    `<li><button type="button" class="attention-btn" data-goto="${x.tab}"><span>${esc(x.text)}</span><span class="badge pending">${esc(x.badge)}</span></button></li>`).join("")
+    : '<li class="empty">مفيش حاجة محتاجة انتباهك دلوقتي</li>';
+  document.querySelectorAll("#attentionList [data-goto]").forEach((btn) => btn.addEventListener("click", () => goTab(btn.dataset.goto)));
+  $("#syncPill").textContent = localStorage.getItem(ENDPOINT_KEY)
+    ? (pending ? `المزامنة: ${pending} عملية مستنية` : "المزامنة: الكل وصل") : "المزامنة: غير مربوطة";
+  const recent = $("#recentOps"); recent.innerHTML = state.ops.length ? "" : '<li class="empty">مفيش عمليات لسه</li>';
+  state.ops.slice(0, 10).forEach((op) => recent.appendChild(opRow(op)));
+  const queue = $("#queueOps");
+  const qops = state.ops.filter((o) => !o.historical);
+  queue.innerHTML = qops.length ? "" : '<li class="empty">الطابور فاضي</li>';
+  qops.forEach((op) => queue.appendChild(opRow(op)));
+  document.querySelectorAll("[data-retry]").forEach((btn) => btn.addEventListener("click", () => {
+    const op = state.ops.find((o) => o.operationId === btn.dataset.retry); if (op) syncOp(op);
+  }));
+  $("#stockValue").textContent = fmt(stockValue(stock));
+  $("#stockUnknown").textContent = unknown;
+  $("#stockNote").textContent = DATA.stockNote || "";
+  const sq = ($("#stockSearch").value || "").trim();
+  const list = stock.filter((s) => (!sq || s.name.includes(sq)) &&
+    (stockFilter === "all" || (stockFilter === "unknown" ? !s.known
+      : stockFilter === "known" ? s.known
+      : s.known && s.qty != null && ((s.min != null && s.qty <= s.min) || s.qty <= 0))));
+  $("#stockList").innerHTML = list.length ? list.map(stockRow).join("") : '<li class="empty">مفيش مكونات مطابقة</li>';
+  document.querySelectorAll("[data-count]").forEach((btn) => btn.addEventListener("click", () => {
+    const input = document.getElementById("count-" + btn.dataset.count);
+    const v = Number(input.value); if (input.value === "" || isNaN(v) || v < 0) return toast("اكتب كمية الجرد الأول");
+    const s = stock.find((x) => x.name === btn.dataset.count);
+    s.qty = v; s.known = true; saveStock(); render(); toast(`اتثبت جرد ${s.name}: ${v}`);
+  }));
+  renderReports();
+}
+function goTab(name) {
+  document.querySelectorAll(".bottomnav button").forEach((x) => x.classList.toggle("active", x.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.id === "tab-" + name));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".bottomnav button").forEach((btn) => btn.addEventListener("click", () => goTab(btn.dataset.tab)));
+document.querySelectorAll(".actions [data-goto]").forEach((btn) => btn.addEventListener("click", () => goTab(btn.dataset.goto)));
+$("#syncPill").addEventListener("click", () => goTab("queue"));
+document.querySelectorAll("[data-kind]").forEach((btn) => btn.addEventListener("click", () => {
+  $("#expenseKind").value = btn.dataset.kind;
+  document.querySelectorAll("[data-kind]").forEach((x) => x.classList.toggle("active", x === btn));
+  updateExpensePreview();
+}));
+$("#retryAllBtn").addEventListener("click", syncAll);
+$("#retryAllBtn2").addEventListener("click", syncAll);
+$("#saveEndpointBtn").addEventListener("click", () => {
+  const v = $("#endpointInput").value.trim();
+  if (v) localStorage.setItem(ENDPOINT_KEY, v); else localStorage.removeItem(ENDPOINT_KEY);
+  const tk = $("#tokenInput").value.trim(); if (tk) localStorage.setItem(TOKEN_KEY, tk);
+  render(); toast(v ? "اتحفظ رابط المزامنة على الجهاز." : "اتشال رابط المزامنة.");
+});
+$("#endpointInput").value = localStorage.getItem(ENDPOINT_KEY) || "";
+const now = new Date();
+$("#reportMonth").value = now.toISOString().slice(0, 7);
+$("#reportDay").value = now.toISOString().slice(0, 10);
+renderMenu(); renderIngredients(); updateExpensePreview(); render();
+window.addEventListener("online", syncAll);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=3").catch(() => {});
+}

@@ -1,5 +1,5 @@
 {
-  "background_color": "#0a080c",
+  "background_color": "#f4eff8",
   "dir": "rtl",
   "display": "standalone",
   "icons": [
@@ -22,5 +22,5 @@
   "scope": "./",
   "short_name": "سيستم شوت",
   "start_url": "./index.html",
-  "theme_color": "#0a080c"
+  "theme_color": "#141017"
 }

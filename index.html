@@ -3,34 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a080c">
+<meta name="theme-color" content="#141017">
 <title>سيستم شوت</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles-v3.css">
 </head>
 <body>
 <header class="topbar">
-  <img class="logo" src="logo.svg" alt="SHOT">
-  <div class="sync-pill" id="syncPill">المزامنة: غير مربوطة</div>
+  <div class="brand">
+    <img class="logo" src="logo.svg" alt="SHOT">
+    <div>
+      <div class="brand-title">سيستم شوت</div>
+      <div class="brand-sub">شوت — إدارة الكافيه — بيع ومصروف وجرد</div>
+      <div class="brand-date"><span id="todayLabel"></span> · <span class="version">نسخة 3</span></div>
+    </div>
+  </div>
+  <button class="sync-pill" id="syncPill" type="button">المزامنة: غير مربوطة</button>
 </header>
 
 <main>
   <section id="tab-summary" class="tab active">
-    <h1>ملخص اليوم</h1>
-    <div class="cards">
-      <div class="card"><span>مبيعات اليوم</span><strong id="sumSales">0 ج</strong></div>
-      <div class="card"><span>مصروفات اليوم</span><strong id="sumExpenses">0 ج</strong></div>
-      <div class="card"><span>سلف شخصية اليوم</span><strong id="sumAdvances">0 ج</strong></div>
-      <div class="card accent"><span>صافي الدرج اليوم</span><strong id="sumNet">0 ج</strong></div>
-      <div class="card warn"><span>عمليات لم تصل الشيت</span><strong id="sumPending">0</strong></div>
-      <div class="card warn"><span>مكونات محتاجة جرد</span><strong id="sumUnknown">0</strong></div>
+    <div class="drawer-card">
+      <span class="drawer-label">رصيد الدرج من 1/12</span>
+      <strong class="drawer-value" id="drawerBalance">0 ج</strong>
+      <div class="progress-track"><div class="progress-bar" id="monthProgressBar"></div></div>
+      <div class="progress-label" id="monthProgressLabel">مبيعات الشهر 0 من الثابت 0</div>
     </div>
-    <p class="hint">أي عملية بتتسجل على الموبايل الأول، وما بتتقالش «وصلت الشيت» غير لما الشيت يأكد الاستلام.</p>
-    <button class="primary" id="retryAllBtn">حاول مزامنة الكل</button>
-    <h2>آخر العمليات</h2>
+
+    <div class="cards">
+      <div class="card"><span>مبيعات النهاردة</span><strong id="sumSalesToday">0 ج</strong></div>
+      <div class="card"><span>مبيعات الشهر</span><strong id="sumSalesMonth">0 ج</strong></div>
+      <div class="card"><span>مشتريات خامات</span><strong id="sumPurchases">0 ج</strong></div>
+      <div class="card"><span>مصاريف تشغيل</span><strong id="sumOperating">0 ج</strong></div>
+      <div class="card"><span>سلف شخصية (منفصلة)</span><strong id="sumAdvances">0 ج</strong></div>
+      <div class="card"><span>صافي بعد الثابت</span><strong id="sumNetAfterFixed">0 ج</strong></div>
+    </div>
+    <p class="hospitality" id="hospitalityLine"></p>
+
+    <div class="actions">
+      <button class="action primary-action" data-goto="sale" type="button">سجل بيع</button>
+      <button class="action" data-goto="expense" type="button">سجل مصروف</button>
+      <button class="action" data-goto="sale" type="button">المنيو والريسبي</button>
+      <button class="action" data-goto="stock" type="button">مراجعة الربط</button>
+      <button class="action wide" data-goto="reports" type="button">إقفال الشهر لمستر وليد</button>
+    </div>
+
+    <h2>محتاج انتباهك</h2>
+    <ul class="ops" id="attentionList"></ul>
+
+    <h2>آخر الحركات</h2>
     <ul class="ops" id="recentOps"></ul>
+    <p class="hint">أي عملية بتتسجل على الموبايل الأول، وما بتتقالش «وصلت الشيت» غير لما الشيت يأكد الاستلام.</p>
+    <button class="ghost" id="retryAllBtn" type="button">حاول مزامنة الكل</button>
   </section>
 
   <section id="tab-sale" class="tab">
@@ -53,8 +79,14 @@
 
   <section id="tab-expense" class="tab">
     <h1>تسجيل مصروف</h1>
-    <form id="expenseForm" class="form">
-      <label>النوع
+    <div class="kind-grid" id="kindGrid">
+      <button type="button" class="kind-card active" data-kind="ingredient">شراء خامات<small>يزود المخزون</small></button>
+      <button type="button" class="kind-card" data-kind="operating">مصروف تشغيل<small>تشغيل الكافيه</small></button>
+      <button type="button" class="kind-card" data-kind="advance">سلفة شخصية<small>منفصلة عن المصاريف</small></button>
+      <button type="button" class="kind-card" data-kind="fixed">ثابت شهري<small>إيجار وكهرباء ومرتب</small></button>
+    </div>
+    <form id="expenseForm" class="form panel">
+      <label class="hidden-select">النوع
         <select name="kind" id="expenseKind">
           <option value="ingredient">شراء خامة (يزود المخزون)</option>
           <option value="operating">مصروف تشغيل</option>
@@ -76,7 +108,7 @@
   </section>
 
   <section id="tab-stock" class="tab">
-    <h1>المخزون</h1>
+    <h1>الجرد</h1>
     <div class="cards">
       <div class="card"><span>قيمة المخزون المعروف التكلفة</span><strong id="stockValue">0 ج</strong></div>
       <div class="card warn"><span>غير معروف / محتاج جرد</span><strong id="stockUnknown">0</strong></div>
@@ -84,15 +116,22 @@
     <p class="hint" id="stockNote"></p>
     <label class="field">ابحث في المكونات<input id="stockSearch" placeholder="مثال: لبن، بوبا، ينسون"></label>
     <div class="chips">
-      <button class="chip" data-stockfilter="all">الكل</button>
-      <button class="chip" data-stockfilter="unknown">محتاج جرد</button>
-      <button class="chip" data-stockfilter="low">قرب يخلص</button>
+      <button class="chip active" data-stockfilter="all" type="button">الكل</button>
+      <button class="chip" data-stockfilter="known" type="button">معروف</button>
+      <button class="chip" data-stockfilter="unknown" type="button">محتاج جرد</button>
+      <button class="chip" data-stockfilter="low" type="button">ناقص</button>
     </div>
     <ul class="ops" id="stockList"></ul>
   </section>
 
   <section id="tab-reports" class="tab">
     <h1>التقارير وإقفال الشهر</h1>
+    <div class="chips" id="reportFilters">
+      <button class="chip" data-reportfilter="today" type="button">النهاردة</button>
+      <button class="chip active" data-reportfilter="month" type="button">الشهر ده</button>
+      <button class="chip" data-reportfilter="since" type="button">من 1/12</button>
+      <button class="chip" data-reportfilter="custom" type="button">فترة مختارة</button>
+    </div>
     <div class="row2">
       <label>الشهر<input type="month" id="reportMonth"></label>
       <label>اليوم<input type="date" id="reportDay"></label>
@@ -102,8 +141,8 @@
     <ul class="ops" id="topItems"></ul>
     <h2>إقفال الشهر لمستر وليد</h2>
     <p class="hint">ملف نظيف فيه الملخص ويوم بيوم والمبيعات والمصاريف والسلف منفصلة والجرد. البرنامج الحي يفضل معاك.</p>
-    <button class="primary" id="closeDownloadBtn">تنزيل ملف إقفال الشهر</button>
-    <button class="ghost" id="closeShareBtn">مشاركة ملخص الإقفال</button>
+    <button class="primary" id="closeDownloadBtn" type="button">تنزيل ملف إقفال الشهر</button>
+    <button class="ghost" id="closeShareBtn" type="button">مشاركة ملخص الإقفال</button>
   </section>
 
   <section id="tab-queue" class="tab">
@@ -111,23 +150,22 @@
     <p class="hint">الحالات: <b>في الانتظار</b> يعني لسه ما وصلتش، <b>وصلت</b> يعني الشيت أكد، <b>فشلت</b> يعني المحاولة وقعت وتقدر تعيدها من غير تكرار.</p>
     <label class="field">رابط خدمة المزامنة<input id="endpointInput" placeholder="https://…"></label>
     <label class="field">سر المزامنة (على الجهاز بس)<input id="tokenInput" type="password" placeholder="••••••••" autocomplete="off"></label>
-    <button class="primary" id="saveEndpointBtn">حفظ الرابط على الجهاز</button>
-    <button class="ghost" id="retryAllBtn2">حاول مزامنة الكل</button>
+    <button class="primary" id="saveEndpointBtn" type="button">حفظ الرابط على الجهاز</button>
+    <button class="ghost" id="retryAllBtn2" type="button">حاول مزامنة الكل</button>
     <ul class="ops" id="queueOps"></ul>
   </section>
 </main>
 
 <nav class="bottomnav">
-  <button data-tab="summary" class="active">الرئيسية</button>
-  <button data-tab="sale">بيع</button>
-  <button data-tab="expense">مصروف</button>
-  <button data-tab="stock">المخزون</button>
-  <button data-tab="reports">تقارير</button>
-  <button data-tab="queue">المزامنة</button>
+  <button data-tab="summary" class="active" type="button">الرئيسية</button>
+  <button data-tab="sale" type="button">بيع</button>
+  <button data-tab="expense" type="button">مصروف</button>
+  <button data-tab="stock" type="button">الجرد</button>
+  <button data-tab="reports" type="button">تقارير</button>
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data-v3.js"></script>
+<script src="app-v3.js"></script>
 </body>
 </html>
