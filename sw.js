@@ -1,8 +1,8 @@
-/* سيستم شوت service worker v11: qr.html بره تحكم السيرفس ووركر خالص: ملفات بإصدار جديد (styles-v10/app-v10/data-v10)
+/* سيستم شوت service worker v12: qr.html بره تحكم السيرفس ووركر خالص: ملفات بإصدار جديد (styles-v10/app-v10/data-v10)
    عشان كاش النسخ القديمة ما يمسكش الشكل القديم. شبكة أولًا وكاش احتياطي
    للشغل من غير نت. البيانات وإعداد المزامنة في localStorage. */
-const CACHE = "shot-pwa-v11";
-const SHELL = ["./","./index.html","./styles-v10.css","./app-v10.js","./data-v10.js","./manifest.webmanifest","./icon.svg","./logo.svg"];
+const CACHE = "shot-pwa-v12";
+const SHELL = ["./","./index.html","./styles-v11.css","./app-v11.js","./data-v11.js","./manifest.webmanifest","./icon.svg","./logo.svg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
