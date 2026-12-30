@@ -17,7 +17,7 @@
     <div>
       <div class="brand-title">سيستم شوت</div>
       <div class="brand-sub">شوت — إدارة الكافيه — بيع ومصروف وجرد</div>
-      <div class="brand-date"><span id="todayLabel"></span> · <span class="version">نسخة 11</span></div>
+      <div class="brand-date"><span id="todayLabel"></span> · <span class="version">نسخة 12</span></div>
     </div>
   </div>
   <button class="sync-pill" id="syncPill" type="button">المزامنة: غير مربوطة</button>
@@ -70,6 +70,7 @@
   <section id="tab-sale" class="tab">
     <h1>تسجيل بيع</h1>
     <label class="field">ابحث في المنيو<input id="menuSearch" placeholder="مثال: أوريو، تركي، بان كيك"></label>
+    <div class="chips" id="quickSale"></div>
     <div class="chips" id="catChips"></div>
     <div class="menu-grid" id="menuGrid"></div>
     <form id="saleForm" class="form panel">
@@ -105,7 +106,7 @@
       <label id="ingWrap">الخامة<select name="ingredient" id="ingredientSelect"></select></label>
       <div class="row2" id="ingQtyWrap">
         <label>الكمية المشتراة<input name="ingredientQty" type="number" min="0" step="0.01" placeholder="1000"></label>
-        <label>الوحدة<input name="unit" placeholder="جم / مل / قطعة / بولة / كيس"></label>
+        <label>الوحدة (مقفولة على وحدة المخزون)<input name="unit" readonly placeholder="—"></label>
       </div>
       <label>البيان<input name="item" required placeholder="مثال: كيلو اسبريسو"></label>
       <label>المبلغ (جنيه)<input name="amount" type="number" min="0" step="0.01" required placeholder="200"></label>
@@ -165,10 +166,20 @@
     <label class="field">رابط خدمة المزامنة<input id="endpointInput" placeholder="https://…"></label>
     <label class="field">سر المزامنة (على الجهاز بس)<input id="tokenInput" type="password" placeholder="••••••••" autocomplete="off"></label>
     <button class="primary" id="saveEndpointBtn" type="button">حفظ الرابط على الجهاز</button>
+    <h2>نسخة احتياطية كاملة</h2>
+    <p class="hint">النسخة فيها العمليات والمخزون وإقفالات الدرج والتصحيحات المستنية، من غير سر المزامنة.</p>
+    <button class="primary" id="backupDownloadBtn" type="button">تنزيل نسخة احتياطية JSON</button>
+    <label class="field">استرجاع نسخة<input id="backupRestoreInput" type="file" accept="application/json,.json"></label>
     <button class="ghost" id="retryAllBtn2" type="button">حاول مزامنة الكل</button>
     <ul class="ops" id="queueOps"></ul>
   </section>
 </main>
+<div id="saleBar" class="sale-bar" hidden>
+  <button type="button" id="saleBarCancel" class="sale-bar-cancel">إلغاء</button>
+  <div class="sale-bar-info"><b id="saleBarName"></b><span id="saleBarTotal"></span></div>
+  <div class="sale-bar-qty"><button type="button" id="saleBarMinus">−</button><b id="saleBarQty">1</b><button type="button" id="saleBarPlus">+</button></div>
+  <button type="button" id="saleBarConfirm" class="sale-bar-confirm">سجل البيع</button>
+</div>
 
 <nav class="bottomnav">
   <button data-tab="summary" class="active" type="button">الرئيسية</button>
@@ -179,7 +190,7 @@
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="data-v11.js"></script>
+<script src="data-v12.js"></script>
 <script src="app-v11.js"></script>
 </body>
 </html>

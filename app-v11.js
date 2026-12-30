@@ -8,6 +8,36 @@ const STOCK_KEY = "shot_pwa_stock_v1";
 const ENDPOINT_KEY = "shot_pwa_endpoint";   // نفس مفاتيح النسخة القديمة: إعداد تيمو ما يضيعش
 const TOKEN_KEY = "shot_pwa_token";
 const DATA = (typeof window !== "undefined" && window.SHOT_DATA) || { menu: [], stock: [], history: [], fixed: [] };
+/* تاريخ الشغل دايمًا بتوقيت القاهرة، مش UTC ولا توقيت جهاز ممكن يتغير. */
+function cairoDateString(date) {
+  const d = date instanceof Date ? date : new Date(date || Date.now());
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+  const v = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return `${v.year}-${v.month}-${v.day}`;
+}
+function businessDate(op) {
+  if (!op) return "";
+  if (op.businessDate) return op.businessDate;
+  const at = String(op.occurredAt || "");
+  return /Z$|[+-]\d\d:\d\d$/.test(at) ? cairoDateString(at) : at.slice(0, 10);
+}
+function makeBackup(state, stock, nowISO) {
+  return { app: "shot-system", version: 12, exportedAt: nowISO || new Date().toISOString(),
+    state: JSON.parse(JSON.stringify(state || { ops: [] })), stock: JSON.parse(JSON.stringify(stock || [])) };
+}
+function validateBackup(obj) {
+  if (!obj || obj.app !== "shot-system" || !obj.state || !Array.isArray(obj.state.ops) || !Array.isArray(obj.stock))
+    throw new Error("ملف النسخة الاحتياطية مش صالح");
+  for (const op of obj.state.ops) if (!op.operationId || !op.type || !op.occurredAt) throw new Error("في عملية ناقصة في النسخة");
+  for (const item of obj.stock) if (!item.name) throw new Error("في مكوّن ناقص في النسخة");
+  return obj;
+}
+function enqueueCorrection(list, action, op, now) {
+  const snap = JSON.parse(JSON.stringify(op));
+  const rest = (list || []).filter((c) => !(c.operationId === op.operationId && c.action === action));
+  return [...rest, { operationId: op.operationId, action, op: snap, attempts: 0,
+    nextRetryAt: 0, lastError: "تصحيح مستني يوصل الشيت", queuedAt: now || new Date().toISOString() }];
+}
 
 /* ---------- منطق نقي قابل للاختبار ---------- */
 function deductionsFor(menuItem, qty) {
@@ -28,14 +58,14 @@ function applyPurchase(stock, ingredient, qty, amount) {
   let s = next.find((x) => x.name === ingredient);
   if (!s) { s = { name: ingredient, qty: null, known: false, cost: null }; next.push(s); }
   if (qty > 0) {
-    s.qty = Math.round(((s.known && s.qty != null ? s.qty : 0) + qty) * 100) / 100;
-    s.known = true;
+    // شراء خامة رصيدها مجهول ما يخليهاش معروفة: اللي كان موجود قبل الشراء لسه مجهول لحد الجرد.
+    if (s.known && s.qty != null) s.qty = Math.round((s.qty + qty) * 100) / 100;
     if (amount > 0) s.cost = Math.round((amount / qty) * 10000) / 10000; // تكلفة الوحدة
   }
   return next;
 }
 function summarize(ops, fromISO, toISO) {
-  const inRange = ops.filter((o) => o.occurredAt >= fromISO && o.occurredAt < toISO);
+  const inRange = ops.filter((o) => businessDate(o) >= fromISO.slice(0, 10) && businessDate(o) < toISO.slice(0, 10));
   const sum = (f) => inRange.filter(f).reduce((a, o) => a + o.amountPiasters, 0) / 100;
   const sales = sum((o) => o.type === "sale");
   const purchases = sum((o) => o.type === "expense" && o.kind === "ingredient");
@@ -76,10 +106,10 @@ function refreshHistory(ops, history) {
 }
 /* تفصيل كروت الرئيسية: كل كارت قايمة عملياته، والمجموع لازم يطابق رقم الكارت. */
 function detailFor(kind, ops, ctx) {
-  const inRange = (from, to) => ops.filter((o) => o.occurredAt >= from && o.occurredAt < to);
+  const inRange = (from, to) => ops.filter((o) => businessDate(o) >= from.slice(0, 10) && businessDate(o) < to.slice(0, 10));
   const row = (o, sign) => ({ operationId: o.operationId, historical: !!o.historical,
     discount: o.discountPiasters ? o.discountPiasters / 100 : 0,
-    date: o.occurredAt.slice(0, 10), item: o.itemName,
+    date: businessDate(o), item: o.itemName,
     qty: o.displayQty ? o.displayQty
       : o.type === "expense" && o.kind === "ingredient" && o.ingredientQty
       ? o.ingredientQty + (o.unit ? " " + o.unit : "") : (o.qty || 1),
@@ -119,7 +149,7 @@ function detailFor(kind, ops, ctx) {
 function topItems(ops, fromISO, toISO, n) {
   const map = new Map();
   for (const o of ops) {
-    if (o.type !== "sale" || o.occurredAt < fromISO || o.occurredAt >= toISO) continue;
+    if (o.type !== "sale" || businessDate(o) < fromISO.slice(0, 10) || businessDate(o) >= toISO.slice(0, 10)) continue;
     const cur = map.get(o.itemName) || { name: o.itemName, qty: 0, amount: 0 };
     cur.qty += Number(o.qty) || 1; cur.amount += o.amountPiasters / 100;
     map.set(o.itemName, cur);
@@ -207,7 +237,7 @@ function isServiceRejection(status, data) {
   return status === 400 || status === 401 || status === 403;
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { deductionsFor, applyDeductions, applyPurchase, summarize, topItems, stockValue, mergeHistory, refreshHistory, detailFor,
+  module.exports = { cairoDateString, businessDate, makeBackup, validateBackup, enqueueCorrection, deductionsFor, applyDeductions, applyPurchase, summarize, topItems, stockValue, mergeHistory, refreshHistory, detailFor,
     applyOpStock, editOp, deleteOp, drawerCloseEntry, upsertDrawerClose, lowStockItems, negativeStockItems,
     SYNC_TIMEOUT_MS, syncBackoffMs, isServiceRejection };
 }
@@ -280,6 +310,7 @@ else if (!state.stockV7) {
   if (changed) localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
 }
 if (!Array.isArray(state.drawerCloses)) state.drawerCloses = [];
+if (!Array.isArray(state.corrections)) state.corrections = [];
 const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
 const saveStock = () => localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
 
@@ -304,7 +335,7 @@ function addOp(type, fields) {
     amountPiasters: Math.round(fields.amount * 100), note: fields.note || "",
     recipeDeductions: fields.deductions || [], ingredient: fields.ingredient || null,
     ingredientQty: fields.ingredientQty || null, unit: fields.unit || "",
-    occurredAt: new Date().toISOString(), source: "shot-pwa", status: "pending", attempts: 0, lastError: null, sheetRow: null };
+    occurredAt: new Date().toISOString(), businessDate: cairoDateString(), source: "shot-pwa", status: "pending", attempts: 0, lastError: null, sheetRow: null };
   state.ops.unshift(op); save(); render();
   toast("اتسجلت على الموبايل. لسه ما وصلتش الشيت.");
   syncOp(op);
@@ -315,7 +346,7 @@ const inFlight = new Set();
 let retryTimer = null;
 function scheduleRetry() {
   clearTimeout(retryTimer);
-  const pending = state.ops.filter((o) => o.status === "pending" && !o.historical);
+  const pending = [...state.ops.filter((o) => o.status === "pending" && !o.historical), ...(state.corrections || [])];
   if (!pending.length || !localStorage.getItem(ENDPOINT_KEY)) return;
   const nextAt = Math.min(...pending.map((o) => o.nextRetryAt || 0));
   const wait = Math.max(1000, Math.min(30000, nextAt - Date.now()));
@@ -365,27 +396,40 @@ async function syncOp(op, opts) {
    المحدثة بتعدل/تمسح نفس الصف وترجع updated/deleted. لو الخدمة لسه
    قديمة هترجع duplicate من غير تحديث، فنوسم العملية تصحيح محلي
    مستني تحديث الخدمة، من غير أي تكرار في الشيت. */
-async function syncCorrection(op, action) {
+async function syncCorrection(corr) {
   const endpoint = localStorage.getItem(ENDPOINT_KEY);
-  if (!endpoint) return false;
+  if (!endpoint) { corr.lastError = "تصحيح مستني ربط المزامنة"; save(); render(); return false; }
+  const op = corr.op, action = corr.action;
+  corr.attempts = (corr.attempts || 0) + 1; save(); render();
+  const ctrl = new AbortController(); const killer = setTimeout(() => ctrl.abort(), SYNC_TIMEOUT_MS);
   try {
-    const res = await fetch(endpoint, { method: "POST",
+    const res = await fetch(endpoint, { method: "POST", signal: ctrl.signal,
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action, operationId: op.operationId, type: op.type, kind: op.kind,
         itemName: op.itemName, qty: op.qty, unitPricePiasters: op.unitPricePiasters,
         amountPiasters: op.amountPiasters, discountPiasters: op.discountPiasters || 0, note: op.note,
         recipeDeductions: op.recipeDeductions, ingredient: op.ingredient,
-        ingredientQty: op.ingredientQty, unit: op.unit, occurredAt: op.occurredAt,
+        ingredientQty: op.ingredientQty, unit: op.unit, occurredAt: op.occurredAt, businessDate: businessDate(op),
         source: op.source, token: localStorage.getItem(TOKEN_KEY) || "" }) });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.ok === true && (data.updated || data.deleted)) {
-      if (action === "update") { op.localCorrection = false; op.status = "synced"; }
+      state.corrections = state.corrections.filter((c) => c !== corr);
+      const live = state.ops.find((o) => o.operationId === op.operationId);
+      if (live && action === "update") { live.localCorrection = false; live.status = "synced"; live.lastError = null; }
       save(); render(); if (currentDetailKind) openDetail(currentDetailKind);
       toast(action === "update" ? "اتعدلت ووصل التعديل للشيت." : "اتحذفت من الشيت كمان.");
       return true;
     }
-  } catch (e) { /* نت واقع: التصحيح المحلي متوسم وهيتطلب تحديث الخدمة */ }
-  return false;
+    corr.lastError = isServiceRejection(res.status, data) ? "الخدمة رفضت التصحيح — راجع الإعداد" : "تصحيح مستني يوصل الشيت";
+  } catch (e) { corr.lastError = "تصحيح مستني النت، محفوظ على موبايلك"; }
+  finally { clearTimeout(killer); }
+  corr.nextRetryAt = Date.now() + syncBackoffMs(corr.attempts);
+  save(); render(); scheduleRetry(); return false;
+}
+function queueCorrection(op, action) {
+  state.corrections = enqueueCorrection(state.corrections, action, op); save(); render();
+  const corr = state.corrections.find((c) => c.operationId === op.operationId && c.action === action);
+  if (corr) syncCorrection(corr);
 }
 let syncingAll = false;
 async function syncAll(opts) {
@@ -394,15 +438,33 @@ async function syncAll(opts) {
   const now = Date.now();
   const pending = state.ops.filter((o) => o.status === "pending" && !o.historical &&
     (quiet ? (o.nextRetryAt || 0) <= now : true));
-  if (!pending.length) { if (!quiet) toast("مفيش عمليات مستنية المزامنة."); scheduleRetry(); return; }
+  const corrections = (state.corrections || []).filter((c) => quiet ? (c.nextRetryAt || 0) <= now : true);
+  if (!pending.length && !corrections.length) { if (!quiet) toast("مفيش عمليات أو تصحيحات مستنية المزامنة."); scheduleRetry(); return; }
   syncingAll = true;
-  try { for (const op of pending) await syncOp(op, opts); }
+  try { for (const op of pending) await syncOp(op, opts); for (const corr of corrections) await syncCorrection(corr); }
   finally { syncingAll = false; scheduleRetry(); }
 }
 
 /* ----- البيع والمنيو ----- */
 let selectedItem = null, activeCat = "الكل";
 const cats = ["الكل", ...new Set(DATA.menu.map((m) => m.cat))];
+function selectSaleItem(item) {
+  selectedItem = item; const f = $("#saleForm");
+  f.item.value = item.name; f.price.value = item.price; if (!Number(f.qty.value)) f.qty.value = 1;
+  $("#saleTitle").textContent = item.name + (item.note ? " — " + item.note : "");
+  renderMenu(); updateSalePreview();
+}
+function renderQuickSale() {
+  const ds = cairoDateString(), [a, b] = monthRange(ds.slice(0, 7));
+  const top = topItems(state.ops, a, b, 6).map((t) => DATA.menu.find((m) => m.name === t.name)).filter(Boolean);
+  const last = state.ops.find((o) => o.type === "sale" && !o.historical);
+  const lastItem = last && DATA.menu.find((m) => m.name === last.itemName);
+  const items = [...new Map([...(lastItem ? [lastItem] : []), ...top].map((m) => [m.id, m])).values()].slice(0, 7);
+  $("#quickSale").innerHTML = items.length ? `<span class="quick-label">الأسرع:</span>` + items.map((m) =>
+    `<button type="button" class="chip" data-quick="${m.id}">${lastItem && m.id === lastItem.id ? "آخر بيع: " : ""}${esc(m.name)}</button>`).join("") : "";
+  document.querySelectorAll("[data-quick]").forEach((btn) => btn.addEventListener("click", () =>
+    selectSaleItem(DATA.menu.find((m) => m.id === Number(btn.dataset.quick)))));
+}
 function renderMenu() {
   $("#catChips").innerHTML = cats.map((c) =>
     `<button type="button" class="chip ${c === activeCat ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
@@ -413,21 +475,26 @@ function renderMenu() {
     `<button type="button" class="menu-item ${selectedItem && selectedItem.id === m.id ? "sel" : ""}" data-menu="${m.id}">
        <span>${esc(m.name)}</span><b>${fmt(m.price)}</b>${m.recipe.length ? "" : '<small>من غير ريسبي</small>'}</button>`).join("")
     : '<p class="empty">مفيش صنف بالاسم ده</p>';
-  document.querySelectorAll("[data-menu]").forEach((b) => b.addEventListener("click", () => {
-    selectedItem = DATA.menu.find((m) => m.id === Number(b.dataset.menu));
-    const f = $("#saleForm"); f.item.value = selectedItem.name; f.price.value = selectedItem.price;
-    $("#saleTitle").textContent = selectedItem.name + (selectedItem.note ? " — " + selectedItem.note : "");
-    renderMenu(); updateSalePreview();
-  }));
+  document.querySelectorAll("[data-menu]").forEach((b) => b.addEventListener("click", () =>
+    selectSaleItem(DATA.menu.find((m) => m.id === Number(b.dataset.menu)))));
 }
 function updateSalePreview() {
   const f = $("#saleForm"), qty = Number(f.qty.value) || 1, price = Number(f.price.value) || 0;
   const ded = selectedItem && f.item.value === selectedItem.name ? deductionsFor(selectedItem, qty) : [];
   $("#salePreview").innerHTML = `الإجمالي: <b>${fmt(qty * price)}</b><br>هيتخصم من المخزون: ` +
     (ded.length ? ded.map((d) => `${esc(d.ing)} ${d.q}${d.unit ? " " + esc(d.unit) : ""}`).join(" + ") : "مفيش ريسبي للصنف ده، مش هيتخصم حاجة");
+  const bar = $("#saleBar");
+  if (selectedItem && f.item.value === selectedItem.name) {
+    bar.hidden = false; $("#saleBarName").textContent = selectedItem.name;
+    $("#saleBarQty").textContent = qty; $("#saleBarTotal").textContent = fmt(qty * price);
+  } else bar.hidden = true;
 }
 $("#menuSearch").addEventListener("input", renderMenu);
 $("#saleForm").addEventListener("input", updateSalePreview);
+$("#saleBarMinus").addEventListener("click", () => { const f = $("#saleForm"); f.qty.value = Math.max(1, (Number(f.qty.value) || 1) - 1); updateSalePreview(); });
+$("#saleBarPlus").addEventListener("click", () => { const f = $("#saleForm"); f.qty.value = (Number(f.qty.value) || 1) + 1; updateSalePreview(); });
+$("#saleBarConfirm").addEventListener("click", () => $("#saleForm").requestSubmit());
+$("#saleBarCancel").addEventListener("click", () => { selectedItem = null; $("#saleBar").hidden = true; renderMenu(); });
 $("#saleForm").addEventListener("submit", (e) => {
   e.preventDefault(); const f = new FormData(e.target);
   const qty = Number(f.get("qty")) || 1, price = Number(f.get("price")) || 0;
@@ -441,26 +508,38 @@ $("#saleForm").addEventListener("submit", (e) => {
 
 /* ----- المصروف ----- */
 function renderIngredients() {
+  const cur = $("#ingredientSelect").value;
   $("#ingredientSelect").innerHTML = stock.map((s) => `<option>${esc(s.name)}</option>`).join("");
+  if (cur) $("#ingredientSelect").value = cur;
+  syncExpenseUnit();
+}
+function syncExpenseUnit() {
+  const s = stock.find((x) => x.name === $("#ingredientSelect").value);
+  const unit = $("#expenseForm").unit; unit.value = s && s.unit ? s.unit : ""; unit.readOnly = true;
 }
 function updateExpensePreview() {
   const kind = $("#expenseKind").value, isIng = kind === "ingredient";
   $("#ingWrap").style.display = isIng ? "" : "none";
   $("#ingQtyWrap").style.display = isIng ? "" : "none";
   const f = $("#expenseForm"), qty = Number(f.ingredientQty.value) || 0, amt = Number(f.amount.value) || 0;
+  const ing = stock.find((x) => x.name === f.ingredient.value);
   $("#expensePreview").textContent = isIng
-    ? (qty > 0 ? `هيتزود مخزون ${f.ingredient.value} بـ${qty}، وتكلفة الوحدة هتبقى ${fmt(amt / qty)}` : "اكتب الكمية المشتراة عشان المخزون يتزود")
+    ? (qty > 0 ? (ing && !ing.known ? `رصيد ${f.ingredient.value} مجهول، الشراء هيتسجل ويفضل محتاج جرد، وتكلفة الوحدة ${fmt(amt / qty)}` : `هيتزود مخزون ${f.ingredient.value} بـ${qty} ${f.unit.value}، وتكلفة الوحدة هتبقى ${fmt(amt / qty)}`) : "اكتب الكمية المشتراة عشان المخزون يتزود")
     : kind === "advance" ? "سلفة شخصية: تنقص الدرج، ومش بتتحسب مصروف كافيه" : "";
 }
 $("#expenseForm").addEventListener("input", updateExpensePreview);
+$("#ingredientSelect").addEventListener("change", () => { syncExpenseUnit(); updateExpensePreview(); });
 $("#expenseForm").addEventListener("submit", (e) => {
   e.preventDefault(); const f = new FormData(e.target), kind = f.get("kind");
   const qty = Number(f.get("ingredientQty")) || 0, amt = Number(f.get("amount")) || 0;
-  if (kind === "ingredient" && qty > 0) { stock = applyPurchase(stock, f.get("ingredient"), qty, amt); saveStock(); }
+  if (kind === "ingredient" && qty <= 0) return toast("اكتب كمية الخامة المشتراة الأول");
+  const ingStock = stock.find((x) => x.name === f.get("ingredient"));
+  const lockedUnit = kind === "ingredient" && ingStock ? (ingStock.unit || "") : (f.get("unit") || "");
+  if (kind === "ingredient") { stock = applyPurchase(stock, f.get("ingredient"), qty, amt); saveStock(); }
   addOp("expense", { kind, item: f.get("item"), amount: amt, note: f.get("note"),
     ingredient: kind === "ingredient" ? f.get("ingredient") : null,
-    ingredientQty: kind === "ingredient" ? qty : null, unit: f.get("unit") || "" });
-  e.target.reset(); updateExpensePreview();
+    ingredientQty: kind === "ingredient" ? qty : null, unit: lockedUnit });
+  e.target.reset(); renderIngredients(); updateExpensePreview();
 });
 
 /* ----- المخزون ----- */
@@ -504,7 +583,7 @@ document.querySelectorAll("[data-reportfilter]").forEach((btn) => btn.addEventLi
 }));
 function renderReports() {
   const ym = $("#reportMonth").value, day = $("#reportDay").value;
-  const todayDs = new Date().toISOString().slice(0, 10);
+  const todayDs = cairoDateString();
   let html = "";
   if (reportFilter === "today") { const [a, b] = dayRange(todayDs); html += reportHTML("النهاردة " + todayDs, summarize(state.ops, a, b)); }
   else if (reportFilter === "since") { const [, b] = dayRange(todayDs); html += reportHTML("من 1/12 لحد النهاردة", summarize(state.ops, "2026-12-01T00:00:00", b)); }
@@ -536,25 +615,32 @@ function closeCSV(ym) {
     if (dr.count) rows.push([ds, dr.sales, dr.purchases, dr.operating, dr.advances, dr.drawer]);
   }
   rows.push([], ["المبيعات", "الصنف", "الكمية", "المبلغ"]);
-  state.ops.filter((o) => o.type === "sale" && o.occurredAt >= a && o.occurredAt < b)
-    .forEach((o) => rows.push([o.occurredAt.slice(0, 10), o.itemName, o.qty, o.amountPiasters / 100]));
+  state.ops.filter((o) => o.type === "sale" && businessDate(o) >= a.slice(0, 10) && businessDate(o) < b.slice(0, 10))
+    .forEach((o) => rows.push([businessDate(o), o.itemName, o.qty, o.amountPiasters / 100]));
   rows.push([], ["المصاريف والسلف", "البيان", "النوع", "المبلغ"]);
   const kindAr = { ingredient: "شراء خامة", operating: "تشغيل", advance: "سلفة شخصية", fixed: "ثابت" };
-  state.ops.filter((o) => o.type === "expense" && o.occurredAt >= a && o.occurredAt < b)
-    .forEach((o) => rows.push([o.occurredAt.slice(0, 10), o.itemName, kindAr[o.kind] || o.kind, o.amountPiasters / 100]));
+  state.ops.filter((o) => o.type === "expense" && businessDate(o) >= a.slice(0, 10) && businessDate(o) < b.slice(0, 10))
+    .forEach((o) => rows.push([businessDate(o), o.itemName, kindAr[o.kind] || o.kind, o.amountPiasters / 100]));
   rows.push([], ["الجرد", "الكمية", "تكلفة الوحدة", "الحالة"]);
   stock.forEach((s) => rows.push([s.name, s.known ? s.qty : "", s.cost ?? "", s.known ? "معروف" : "محتاج جرد"]));
   return "\ufeff" + rows.map((r2) => r2.map(q).join(",")).join("\r\n");
 }
+function pendingSyncCount() {
+  return state.ops.filter((o) => o.status !== "synced" && !o.historical).length + (state.corrections || []).length;
+}
+function confirmCloseWithPending() {
+  const n = pendingSyncCount();
+  return !n || confirm(`في ${n} عملية/تصحيح لسه ما وصلش الشيت. الإقفال هيطلع من بيانات الموبايل الحالية. أكمل؟`);
+}
 $("#closeDownloadBtn").addEventListener("click", () => {
-  const ym = $("#reportMonth").value; if (!ym) return toast("اختار الشهر الأول");
+  const ym = $("#reportMonth").value; if (!ym) return toast("اختار الشهر الأول"); if (!confirmCloseWithPending()) return;
   const blob = new Blob([closeCSV(ym)], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = `إقفال-شوت-${ym}.csv`; a.click(); URL.revokeObjectURL(a.href);
   toast("نزل ملف إقفال الشهر، ابعته لمستر وليد");
 });
 $("#closeShareBtn").addEventListener("click", async () => {
-  const ym = $("#reportMonth").value; if (!ym) return toast("اختار الشهر الأول");
+  const ym = $("#reportMonth").value; if (!ym) return toast("اختار الشهر الأول"); if (!confirmCloseWithPending()) return;
   const [a, b] = monthRange(ym), r = summarize(state.ops, a, b);
   const text = `إقفال شوت ${ym}\nالمبيعات: ${fmt(r.sales)}\nشراء خامات: ${fmt(r.purchases)}\nتشغيل: ${fmt(r.operating)}\nثابت مسجل: ${fmt(r.fixed)}\nسلف منفصلة: ${fmt(r.advances)}\nصافي بعد الثابت: ${fmt(r.netAfterFixed)}\nحركة الدرج: ${fmt(r.drawer)}`;
   if (navigator.share) { try { await navigator.share({ title: "إقفال شوت " + ym, text }); } catch (e) {} }
@@ -583,12 +669,12 @@ function opRow(op) {
   return li;
 }
 function render() {
-  const today = new Date(), ds = today.toISOString().slice(0, 10), ymNow = ds.slice(0, 7);
+  const today = new Date(), ds = cairoDateString(today), ymNow = ds.slice(0, 7);
   const [a, b] = dayRange(ds), r = summarize(state.ops, a, b);
   const [ma, mb] = monthRange(ymNow), mr = summarize(state.ops, ma, mb);
   const since = summarize(state.ops, "2026-12-01T00:00:00", b);
   const fixedEntries = (DATA.fixed || []).filter((f) => f.month === ymNow);
-  const fixedTotal = (fixedEntries.length ? fixedEntries : (DATA.fixed || [])).reduce((x, f) => x + f.amount, 0);
+  const fixedTotal = fixedEntries.reduce((x, f) => x + f.amount, 0);
   const fixedDue = Math.max(fixedTotal, mr.fixed);
   $("#todayLabel").textContent = today.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   $("#drawerBalance").textContent = fmt(since.drawer);
@@ -604,12 +690,13 @@ function render() {
   const hospitality = state.ops.filter((o) => o.occurredAt >= ma && o.occurredAt < mb && (o.note || "").includes("ضيافة"))
     .reduce((x, o) => x + o.amountPiasters, 0) / 100;
   $("#hospitalityLine").textContent = hospitality > 0 ? `منها ضيافة كوكيز ترحيبية: ${fmt(hospitality)}` : "";
-  const pending = state.ops.filter((o) => o.status !== "synced" && !o.historical).length;
+  const pending = pendingSyncCount(); const correctionCount = (state.corrections || []).length;
   const unknown = stock.filter((s) => !s.known).length;
   const lowItems = lowStockItems(stock).filter((s) => s.qty >= 0); const low = lowItems.length;
   const attention = [];
-  if (pending) attention.push({ text: `${pending} عملية مستنية النت، محفوظة على موبايلك وهتتزامن لوحدها`, tab: "queue", badge: "مزامنة" });
+  if (pending) attention.push({ text: `${pending} عملية/تصحيح مستني يوصل الشيت، محفوظ على موبايلك وهيتزامن لوحده`, tab: "queue", badge: "مزامنة" });
   if (!localStorage.getItem(ENDPOINT_KEY)) attention.push({ text: "المزامنة لسه مش مربوطة على الجهاز ده", tab: "queue", badge: "ربط" });
+  if (!state.ops.length) attention.push({ text: "جهاز جديد أو بيانات فاضية: استرجع نسخة JSON من طابور المزامنة أو ابدأ بجرد فعلي", tab: "queue", badge: "استرجاع" });
   const negItems = negativeStockItems(stock);
   if (negItems.length) attention.push({ text: `فروق سالبة محتاجة تأكيدك: ${negItems.map((s) => s.name + " (" + s.qty + (s.unit ? " " + s.unit : "") + ")").join("، ")}`, tab: "stock", badge: "فرق" });
   for (const alert of (DATA.stockAlerts || [])) attention.push({ text: alert, tab: "stock", badge: "تأكيد" });
@@ -620,18 +707,25 @@ function render() {
     : '<li class="empty">مفيش حاجة محتاجة انتباهك دلوقتي</li>';
   document.querySelectorAll("#attentionList [data-goto]").forEach((btn) => btn.addEventListener("click", () => goTab(btn.dataset.goto)));
   $("#syncPill").textContent = localStorage.getItem(ENDPOINT_KEY)
-    ? (pending ? `المزامنة: ${pending} عملية مستنية النت` : "المزامنة: الكل وصل") : "المزامنة: غير مربوطة";
+    ? (pending ? `المزامنة: ${pending} مستني${correctionCount ? " منهم " + correctionCount + " تصحيح" : ""}` : "المزامنة: الكل وصل") : "المزامنة: غير مربوطة";
   const recent = $("#recentOps"); recent.innerHTML = state.ops.length ? "" : '<li class="empty">مفيش عمليات لسه</li>';
   state.ops.slice(0, 10).forEach((op) => recent.appendChild(opRow(op)));
   const queue = $("#queueOps");
   const qops = state.ops.filter((o) => !o.historical);
   queue.innerHTML = qops.length ? "" : '<li class="empty">الطابور فاضي</li>';
   qops.forEach((op) => queue.appendChild(opRow(op)));
+  for (const corr of (state.corrections || [])) {
+    const li = document.createElement("li");
+    li.innerHTML = `<div><div>${corr.action === "delete" ? "حذف" : "تعديل"} مستني يوصل الشيت: ${esc(corr.op.itemName)} — ${fmt(corr.op.amountPiasters / 100)}</div>
+      <div class="meta">${esc(corr.lastError || "")}${corr.attempts ? " · محاولات: " + corr.attempts : ""}</div></div>
+      <span class="badge pending">تصحيح مستني</span>`;
+    queue.appendChild(li);
+  }
   document.querySelectorAll("[data-retry]").forEach((btn) => btn.addEventListener("click", () => {
     const op = state.ops.find((o) => o.operationId === btn.dataset.retry); if (op) { op.status = "pending"; op.nextRetryAt = 0; syncOp(op); }
   }));
 
-  renderStockAndReports();
+  renderQuickSale(); renderStockAndReports();
   bindOpActions(document);
 }
 let currentDetailKind = null;
@@ -665,7 +759,7 @@ function bindOpActions(root) {
     if (!res) return;
     state.ops = res.ops; stock = res.stock; save(); saveStock(); render();
     toast(res.wasSynced ? "اتعدلت على موبايلك. فاضل تصحيحها في الشيت." : "اتعدلت، وهتتزامن بالجديد.");
-    if (!res.wasSynced) syncOp(res.op); else syncCorrection(res.op, "update");
+    if (!res.wasSynced) syncOp(res.op); else queueCorrection(res.op, "update");
     if (currentDetailKind) openDetail(currentDetailKind);
     });
   });
@@ -680,7 +774,7 @@ function bindOpActions(root) {
     const res = deleteOp(state.ops, stock, op.operationId); if (!res) return;
     state.ops = res.ops; stock = res.stock; save(); saveStock(); render();
     toast(res.wasSynced ? "اتحذفت من موبايلك. فاضل تصحيحها في الشيت." : "اتحذفت واتعكس أثرها.");
-    if (res.wasSynced) syncCorrection(res.op, "delete");
+    if (res.wasSynced) queueCorrection(res.op, "delete");
     if (currentDetailKind) openDetail(currentDetailKind);
     });
   });
@@ -724,7 +818,7 @@ function renderDrawerCloses() {
 $("#drawerCloseBtn").addEventListener("click", () => {
   const v = Number($("#drawerCounted").value);
   if ($("#drawerCounted").value === "" || isNaN(v) || v < 0) return toast("اكتب الكاش المعدود الأول");
-  const ds = new Date().toISOString().slice(0, 10);
+  const ds = cairoDateString();
   const [, b] = dayRange(ds);
   const expected = summarize(state.ops, "2026-12-01T00:00:00", b).drawer;
   const entry = drawerCloseEntry(ds, v, expected);
@@ -738,7 +832,7 @@ function openDetail(kind) {
   const ds = new Date().toISOString().slice(0, 10), ymNow = ds.slice(0, 7);
   const [todayFrom, todayTo] = dayRange(ds), [monthFrom, monthTo] = monthRange(ymNow);
   const fixedEntries = (DATA.fixed || []).filter((f) => f.month === ymNow);
-  const entries = fixedEntries.length ? fixedEntries : (DATA.fixed || []);
+  const entries = fixedEntries;
   const fixedTotal = entries.reduce((x, f) => x + f.amount, 0);
   const d = detailFor(kind, state.ops, { todayFrom, todayTo, monthFrom, monthTo, fixedEntries: entries, fixedTotal });
   $("#detailTitle").textContent = d.title;
@@ -772,6 +866,24 @@ document.querySelectorAll("[data-kind]").forEach((btn) => btn.addEventListener("
 }));
 $("#retryAllBtn").addEventListener("click", syncAll);
 $("#retryAllBtn2").addEventListener("click", syncAll);
+$("#backupDownloadBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(makeBackup(state, stock), null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `نسخة-شوت-احتياطية-${cairoDateString()}.json`; a.click(); URL.revokeObjectURL(a.href);
+  toast("نزلت نسخة احتياطية كاملة من غير سر المزامنة");
+});
+$("#backupRestoreInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+  try {
+    const backup = validateBackup(JSON.parse(await file.text()));
+    if (!confirm(`استرجاع نسخة ${backup.exportedAt || ""}؟ هتستبدل بيانات الموبايل الحالية.`)) return;
+    state = backup.state; stock = backup.stock;
+    if (!Array.isArray(state.corrections)) state.corrections = [];
+    if (!Array.isArray(state.drawerCloses)) state.drawerCloses = [];
+    save(); saveStock(); renderMenu(); renderIngredients(); render(); syncAll({ quiet: true });
+    toast("اتسترجعت النسخة الاحتياطية");
+  } catch (err) { toast(err.message || "ملف النسخة مش صالح"); }
+});
 $("#saveEndpointBtn").addEventListener("click", () => {
   const v = $("#endpointInput").value.trim();
   if (v) localStorage.setItem(ENDPOINT_KEY, v); else localStorage.removeItem(ENDPOINT_KEY);
@@ -780,8 +892,8 @@ $("#saveEndpointBtn").addEventListener("click", () => {
 });
 $("#endpointInput").value = localStorage.getItem(ENDPOINT_KEY) || "";
 const now = new Date();
-$("#reportMonth").value = now.toISOString().slice(0, 7);
-$("#reportDay").value = now.toISOString().slice(0, 10);
+$("#reportMonth").value = cairoDateString(now).slice(0, 7);
+$("#reportDay").value = cairoDateString(now);
 renderMenu(); renderIngredients(); updateExpensePreview(); render();
 window.addEventListener("online", () => { for (const o of state.ops) o.nextRetryAt = 0; syncAll({ quiet: true }); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) syncAll({ quiet: true }); });
@@ -789,5 +901,5 @@ window.addEventListener("pageshow", () => syncAll({ quiet: true }));
 window.addEventListener("focus", () => syncAll({ quiet: true }));
 setInterval(() => syncAll({ quiet: true }), 30000);
 scheduleRetry(); syncAll({ quiet: true });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=9").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=10").catch(() => {});
 }
